@@ -7,7 +7,7 @@ export const clamp=(v,a,b)=>v<a?a:v>b?b:v;
 export const lerp=(a,b,t)=>a+(b-a)*t;
 export const smooth=(a,b,x)=>{const t=clamp((x-a)/(b-a),0,1);return t*t*(3-2*t);};
 export const damp=(a,b,k,dt)=>lerp(a,b,1-Math.exp(-k*dt));
-const VER='1';
+const VER='2';
 export async function loadBin(u){const r=await fetch('data/'+u+'.gz?v='+VER);if(!r.ok)throw new Error(u+' '+r.status);const ab=await r.arrayBuffer();const b=new Uint8Array(ab);if(b[0]!==0x1f||b[1]!==0x8b)return ab;return new Response(new Blob([ab]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer();}
 export async function loadJSON(u){return JSON.parse(new TextDecoder().decode(await loadBin(u)));}
 const tl=new THREE.TextureLoader();
