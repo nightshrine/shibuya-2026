@@ -37,6 +37,8 @@ export const snd={
  tornado(l){if(!A)return;const t=A.currentTime;const n=loopN('bandpass',260,.9,0);n.g.gain.linearRampToValueAtTime(.55,t+2);n.g.gain.setValueAtTime(.55,t+l-2);n.g.gain.linearRampToValueAtTime(0,t+l);const o=A.createOscillator(),g=A.createGain();o.frequency.value=.43;g.gain.value=110;o.connect(g);g.connect(n.f.frequency);o.start();o.stop(t+l);n.s.stop(t+l);},
  nova(){if(!A)return;const t=A.currentTime,c=chain(.7,0,.6);tone(c,t,1.8,'sawtooth',45,680,.35,1.6);tone(c,t,1.8,'sine',90,1500,.4,1.6);noise(c,t,1.8,'bandpass',200,5200,1.2,.5,1.7);},
  shield(){if(!A)return;const c=chain(.6,0,.4);tone(c,A.currentTime,.7,'sawtooth',520,40,.7);noise(c,A.currentTime,.6,'highpass',900,3000,.6,.5);},
+ fade(x,y,z){if(!ok('fd',.05))return;const q=pos3(x,y,z),c=chain(q.g*.16,q.p,.5),t=A.currentTime,f=1400+R()*900;tone(c,t,.5,'sine',f,f*1.6,.6,.04);tone(c,t+.06,.6,'sine',f*1.5,f*2.2,.35,.06);},
+ clear(){if(!A)return;const t=A.currentTime,c=chain(.5,0,.6);tone(c,t,1.6,'sine',70,30,1);[57,60,64,69,72,76].forEach((m,i)=>{const f=440*Math.pow(2,(m-69)/12);tone(c,t+1.1+i*.13,2.6,'triangle',f,f,.34,.02);});},
  ui(){if(!A)return;const c=chain(.18,0,.2);tone(c,A.currentTime,.09,'sine',880,1320,.8);},
  tick(dt,s){if(!A)return;const t=A.currentTime;wind.g.gain.setTargetAtTime(Math.min(.55,Math.pow(s.sp/170,1.25)*.7),t,.08);wind.f.frequency.setTargetAtTime(280+s.sp*9,t,.08);crowdG.g.gain.setTargetAtTime(s.pan?.05:.02,t,.4);crowdG.f.frequency.setTargetAtTime(s.pan?1250:700,t,.4);
   // 横断歩道の「ピヨ・ピヨピヨ」

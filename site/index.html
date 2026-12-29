@@ -10,20 +10,21 @@
 <div id="hud" aria-hidden="true">
  <div id="flash"></div>
  <div id="place"><b></b><span></span></div>
- <div id="score"><div class="yen"><i>被害総額</i><b id="yen">0円</b></div><div class="row"><span><i>倒壊</i><b id="down">0</b>棟</span><span><i>吹き飛ばした人</i><b id="ppl">0</b>人</span></div><div id="threat"><i>警戒度</i><em></em><em></em><em></em><em></em><em></em></div></div>
+ <div id="score"><div class="yen"><i>残り</i><b id="left">0</b>人</div><div class="row"><span><i>時間</i><b id="gt">0:00</b></span><span><i>倒壊</i><b id="down">0</b>棟</span><span><i>被害</i><b id="yen">0円</b></span></div></div>
  <ol id="feed"></ol>
  <div id="cross"><i></i></div>
  <div id="chg"><i></i></div>
  <div id="map"><canvas width="360" height="360"></canvas></div>
  <div id="spd"><b>0</b><i>km/h</i><span>高度 <u>0</u> m</span></div>
- <div id="bars"><div id="sh"><i></i><span>バリア</span></div><div id="nv"><i></i><span>ノヴァ</span></div></div>
+ <div id="bars"><div id="nv"><i></i><span>ノヴァ</span></div></div>
  <ul id="keys"></ul>
  <div id="hint"></div>
  <div id="toast"></div>
+ <div id="clr"><h2>GAME CLEAR</h2><p>渋谷から、誰もいなくなった。</p><div class="t"><b id="clT">00:00</b><i id="clB"></i></div><div class="r"><span><b id="clN">0</b>人</span><span>倒壊 <b id="clD">0</b>棟</span><span>被害 <b id="clY">0円</b></span></div><p class="k"><kbd>Enter</kbd> もう一度　　<kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> 誰もいない街を歩く</p></div>
 </div>
 <main id="menu"><div class="in">
  <h1><span>SHIBUYA</span><span>2040</span></h1>
- <p class="lead">2040 年の渋谷を、ふつうの人として歩く。その気になれば、いつでも超人になって街ごと壊せる。</p>
+ <p class="lead">2040 年の渋谷を、ふつうの人として歩く。その気になれば超人になって、街ごと壊せる。全員倒せばゲームクリア。</p>
  <div id="go"><button id="start" disabled>読み込み中</button><div id="bar"><i></i></div><p id="load"></p></div>
  <div class="cols">
  <section><h2>ふだん（人の姿）</h2><dl><dt>W A S D</dt><dd>歩く（矢印キーも可）</dd><dt>マウス</dt><dd>見回す</dd><dt>Shift</dt><dd>走る</dd><dt>Space</dt><dd>軽く跳ぶ</dd><dt>ホイール</dt><dd>カメラの距離。いちばん近づけると本人の目線</dd><dt>Tab</dt><dd><b>超人になる・人に戻る</b></dd></dl></section>
@@ -33,7 +34,7 @@
  </div>
  <div class="opts"><label>マウスの速さ<input id="sens" type="range" min="0.3" max="2.5" step="0.05" value="1"></label><label>画質<select id="ql"><option value="auto">自動</option><option value="1">高</option><option value="0.75">中</option><option value="0.55">低</option></select></label></div>
  <details><summary>この作品について・出典</summary>
- <p>建物の形と高さは国の 3D 都市データの実測値、道路・線路は地図の実測値です。外観の材質、看板、店名、広告、高い建物の一部（建設中・計画中のもの）は 2040 年を想像した創作で、実在の企業・店・人物とは関係ありません。街の人は全員「個人用バリア」を着けていて、吹き飛んでもけがをしません。</p>
+ <p>建物の形と高さは国の 3D 都市データの実測値、道路・線路は地図の実測値です。外観の材質、看板、店名、広告、高い建物の一部（建設中・計画中のもの）は 2040 年を想像した創作で、実在の企業・店・人物とは関係ありません。登場する人物はすべて架空です。倒れた人は光になって消えます。</p>
  <ul><li>3D 都市モデル <a href="https://www.mlit.go.jp/plateau/" target="_blank" rel="noopener">Project PLATEAU</a>（渋谷区、国土交通省）を加工して作成。<a href="https://creativecommons.org/licenses/by/4.0/deed.ja" target="_blank" rel="noopener">CC BY 4.0</a></li>
  <li>道路・歩道・信号・樹木など © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap contributors</a>（ODbL）</li>
  <li>人物の体と服：MakeHuman（CC0）。動き：CMU Graphics Lab Motion Capture Database（mocap.cs.cmu.edu、NSF EIA-0196217 の助成で作成）</li>
