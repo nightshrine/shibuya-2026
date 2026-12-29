@@ -3,6 +3,8 @@ import * as THREE from 'three';import {loadBin,h1,rng,clamp,lerp,damp} from './u
 export const PAR=[-1,0,1,2,3,4,3,6,7,8,3,10,11,12,0,14,15,16,0,18,19,20];export const BI={hips:0,spine:1,spine1:2,chest:3,neck:4,head:5,clavL:6,armL:7,foreL:8,handL:9,clavR:10,armR:11,foreR:12,handR:13,thighL:14,shinL:15,footL:16,toeL:17,thighR:18,shinR:19,footR:20,toeR:21};
 export const PD={};const V=THREE.Vector3,Q=THREE.Quaternion;const CH={7:8,8:9,11:12,12:13,14:15,15:16,16:17,18:19,19:20,20:21};
 export async function loadPeople(){const[h,b]=await Promise.all([fetch('data/people.json').then(r=>r.json()),loadBin('people.bin')]);PD.h=h;PD.b=b;for(const k in h.clips){const c=h.clips[k];c.d=new Int16Array(b,c.o,c.n*91);}
+ // 立ち姿: 元の動きは途中で深く前へかがむので、落ち着いて立っている区間だけを往復させる
+ const calm=(k,m,a)=>{const c=h.clips[k],D=new Int16Array(c.n*91),q=new Q(),r=new V();for(let f=0;f<c.n;f++){const s=m+a*Math.sin(f/c.n*Math.PI*2);for(let b=0;b<22;b++){clipQ(k,s,b,q);D.set([q.x*32767,q.y*32767,q.z*32767,q.w*32767],f*91+b*4);}clipR(k,s,r);D.set([r.x*8000,r.y*8000,r.z*8000],f*91+88);}c.d=D;};calm('idle',0,16);calm('idle2',24,22);
  PD.off=h.off;}
 // 体つきごとの向き合わせ (体の初期姿勢 → 動きデータの初期姿勢)
 export function aligner(J){const al=[],rd=[];for(let i=0;i<22;i++){let c=CH[i];const d=new V();if(c!==undefined)d.set(J[c][0]-J[i][0],J[c][1]-J[i][1],J[c][2]-J[i][2]).normalize();else if(i===9||i===13){const p=PAR[i];d.set(J[i][0]-J[p][0],J[i][1]-J[p][1],J[i][2]-J[p][2]).normalize();}else if(i===17||i===21)d.set(0,0,1);else d.set(0,1,0);rd.push(d);const o=PD.off[i];const q=new Q();if(i===9||i===13)q.copy(al[i-1]);else if(o&&CH[i]!==undefined&&i!==16&&i!==20)q.setFromUnitVectors(d,new V(...o).normalize());al.push(q);}return{al,rd};}
