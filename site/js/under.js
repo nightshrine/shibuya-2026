@@ -18,7 +18,7 @@ export const UGP={ug:1,id:-1,gone:false,st:null,rings:[[]],top:0,base:0,h:0,A:0,
 const hk=(x,z)=>Math.floor(x/4)*4096+Math.floor(z/4);
 export function solid(x,z,ry,w,d,y0,y1,o){const c=Math.cos(ry),s=Math.sin(ry),b={x,z,c,s,w:w/2,d:d/2,y0,y1,...(o||{})};const R=Math.hypot(w,d)/2;const seen=new Set();for(let a=x-R;a<=x+R+4;a+=4)for(let e=z-R;e<=z+R+4;e+=4){const k=hk(Math.min(a,x+R),Math.min(e,z+R));if(seen.has(k))continue;seen.add(k);let l=ug.sol.get(k);if(!l)ug.sol.set(k,l=[]);l.push(b);}return b;}
 const sol=(x,y,z)=>{const l=ug.sol.get(hk(x,z));if(!l)return null;for(const b of l){if(b.sec&&b.sec.gone||y<b.y0||y>b.y1)continue;const dx=x-b.x,dz=z-b.z;if(Math.abs(dx*b.c-dz*b.s)<b.w&&Math.abs(dx*b.s+dz*b.c)<b.d)return b;}return null;};
-W.sx=(x,y,z)=>{if(y>60)return 0;if(sol(x,y,z))return UGP;if(ug.xs){const q=ug.xs(x,y,z);if(q)return q===1?1:UGP;}let s=cel(x,z);if(s>=0){const k=K[s];for(;s<nc&&K[s]===k;s++)if(Ce[s]===-999&&y>F[s]-.05&&y<F[s]+2.4)return 1;else if(y>F[s]-.35&&y<Ce[s])return Ce[s]===99&&y>F[s]+3.5?0:1;}if(W.low&&y<heightAt(x,z)-.25)return UGP;return 0;};
+W.UGP=UGP;W.sx=(x,y,z)=>{if(y>60)return 0;if(sol(x,y,z))return UGP;if(ug.xs){const q=ug.xs(x,y,z);if(q)return q===1?1:UGP;}let s=cel(x,z);if(s>=0){const k=K[s];for(;s<nc&&K[s]===k;s++)if(Ce[s]===-999&&y>F[s]-.05&&y<F[s]+2.4)return 1;else if(y>F[s]-.35&&y<Ce[s])return Ce[s]===99&&y>F[s]+3.5?0:1;}if(W.low&&y<heightAt(x,z)-.25)return UGP;return 0;};
 W.sf=(x,y,z,up)=>{const n=node(x,z,y,up);let r=n>=0?F[n]:null;for(const f of ug.fl){const h=f(x,y,z,up);if(h!==null&&(r===null||h>r))r=h;}
  if(r===null&&y<heightAt(x,z)-1.2)for(const[a,b]of[[CS,0],[-CS,0],[0,CS],[0,-CS]]){const m=node(x+a,z+b,y,up);if(m>=0&&F[m]>y-.6&&(r===null||F[m]>r))r=F[m];}// 床の穴の縁で、地上へ飛び出さないように
  return r;};

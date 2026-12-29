@@ -71,7 +71,9 @@ function carMat(K,i){const f=v=>(+v).toFixed(3);const hl=K.L/2;return std({color
 const GR={n:null,e:null,out:null};
 const PAINT=[[.75,.76,.77],[.78,.78,.77],[.76,.77,.78],[.02,.02,.022],[.018,.018,.021],[.03,.03,.034],[.38,.39,.4],[.46,.47,.48],[.16,.17,.18],[.03,.06,.17],[.3,.02,.025],[.34,.3,.25]];
 let glow,th0=0;
-export function buildCars(scene){const n=W.net.car;GR.n=n.n;GR.e=n.e.map(e=>{const a=n.n[e[0]],b=n.n[e[1]];const dx=b[0]-a[0],dz=b[1]-a[1],L=Math.hypot(dx,dz)||1;return{a:e[0],b:e[1],ow:e[2],rk:e[3],w:e[4]||5,c:e[4]?e[5]:0,L,dx:dx/L,dz:dz/L,mx:(a[0]+b[0])/2,mz:(a[1]+b[1])/2};});GR.out=n.n.map(()=>[]);GR.e.forEach((e,i)=>{GR.out[e.a].push([i,1]);if(!e.ow)GR.out[e.b].push([i,-1]);});
+export function buildCars(scene){const n=W.net.car;GR.n=n.n;GR.e=n.e.map(e=>{const a=n.n[e[0]],b=n.n[e[1]];const dx=b[0]-a[0],dz=b[1]-a[1],L=Math.hypot(dx,dz)||1;return{a:e[0],b:e[1],ow:e[2],rk:e[3],w:e[4]||5,c:e[4]?e[5]:0,L,dx:dx/L,dz:dz/L,mx:(a[0]+b[0])/2,mz:(a[1]+b[1])/2};}); // 車線の外側が建物の角・地下鉄の入口・歩道にかかるときは、そちら側だけ道を細くする
+ for(const e of GR.e)if(e.w>4&&Math.max(Math.abs(e.mx),Math.abs(e.mz))<640)for(const s of[1,-1])for(let t=0;t<16&&e.w>4.2;t++){const d=e.c+s*(e.w/2-.95),A=GR.n[e.a];let h=false,c2=0,n=0;for(let u=-1;u<e.L+1&&!h;u+=.8){const x=A[0]+e.dx*u-e.dz*d,z=A[1]+e.dz*u+e.dx*d;n++;h=!!solidAt(x,groundY(x,z)+1.1,z);if(cls(x,z)===2)c2++;}if(!h&&c2<=n*.2)break;e.w-=.5;e.c-=s*.25;}
+ GR.out=n.n.map(()=>[]);GR.e.forEach((e,i)=>{GR.out[e.a].push([i,1]);if(!e.ow)GR.out[e.b].push([i,-1]);});
  // 通れる道だけを残す: 車体より狭い道、先が行き止まりの道には入らない
  for(const big of[0,1]){const g=GR.e.map(e=>[0,0].map((_,k)=>(k&&e.ow)||e.w<(big?6.6:3.3)||(big&&e.rk<3)?0:1));for(let ch=1;ch;){ch=0;GR.e.forEach((e,i)=>{for(const k of[0,1]){if(!g[i][k])continue;const d=k?-1:1,nd=GR.n[d>0?e.b:e.a];if(Math.max(Math.abs(nd[0]),Math.abs(nd[1]))>585)continue;let ok=false;for(const[j,h]of GR.out[d>0?e.b:e.a])if(j!==i&&g[j][h>0?0:1]&&dirDot(e,d,GR.e[j],h)>=-.6){ok=true;break;}if(!ok){g[i][k]=0;ch=1;}}});}GR.e.forEach((e,i)=>(e.g=e.g||[])[big]=g[i]);}
  let bd=1e9;for(const e of GR.e){const d=Math.hypot(e.mx,e.mz)-e.rk*6;if(e.rk>=3&&d<bd){bd=d;th0=Math.atan2(e.dx,e.dz);}}
