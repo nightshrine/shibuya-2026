@@ -18,7 +18,7 @@ const PH=3.35;
 // ---- 当たり判定
 ug.xs=(x,y,z)=>{if(!XW||z<Z0+.3||z>Z1||y<12||y>27.4||x<50||x>216)return 0;const wl=tab(XW,z),wr=tab(XE,z);if(x<wl-1||x>wr+1)return 0;const q=sec(z);if(q.gone)return 0;const ry=railY(z);
  for(const s of ST)if(z>s.z0&&z<s.z1){const d=Math.abs(x-s.c(z));if(d<s.hw+.14){const r=ramp(s,z);if(y<r-.45)return y>fy(x,z)-1?2:0;if(d>s.hw-.04)return y<Math.max(r+1.05,Math.min(20,r+3))||y>18.9&&y<20?2:1;return 1;}}
- for(const p of P)if(z>p.z0&&z<p.z1){const l=tab(p.l,z),r=tab(p.r,z);if(x>l&&x<r){const Y=ry+1.1;if(y<Y-.45&&y>ry-1.4)return 2;if(y>=Y-.45&&y<Y+1.35&&(x-l<.36||r-x<.36))return 2;}}
+ for(const p of P)if(z>p.z0&&z<p.z1){const l=tab(p.l,z),r=tab(p.r,z);if(x>l&&x<r){const Y=ry+1.1;if(y<Y-.45&&y>ry-1.4)return 2;}}
  for(const r of stn.roof)if(z>r.z0&&z<r.z1){const Y=py(z)+PH;if(y>Y&&y<Y+.24&&x>tab(r.p.l,z)&&x<tab(r.p.r,z))return 2;}
  if(z<CZ+.3){if(y>18.9&&y<20)return 2;if(y>fy(x,z)-.4&&y<18.9){if(z>CZ-.1||z<Z0+1.1)return 2;return 1;}}
  return 0;};
@@ -138,10 +138,10 @@ function board(p,z,ry,Y){const x=(tab(p.l,z)+tab(p.r,z))/2,y=Y(z)-1.0;const yaw0
  at(sec(z),()=>{for(const s of[-1,1]){const yaw=ry+s*Math.PI/2;A.quad(stn.bc,x+Math.sin(yaw)*.066,y+.02,z+Math.cos(yaw)*.066,yaw,2.94,.18*1);}});
  // 大きい文字
  if(!stn.bd){const r=A.cell();const g=A.g;g.fillStyle='#eceae4';g.fillRect(...r);g.fillStyle='#14161a';g.textAlign='center';g.font=`700 46px ${FN}`;g.fillText('渋谷',r[0]+r[2]/2-60,r[1]+33);g.font=`600 24px ${FN}`;g.fillText('SHIBUYA',r[0]+r[2]/2+90,r[1]+36);g.textAlign='left';stn.bd=r;}at(sec(z),()=>{for(const s of[-1,1]){const yaw=ry+s*Math.PI/2;A.quad(stn.bd,x+Math.sin(yaw)*.066,y+.2,z+Math.cos(yaw)*.066,yaw,2.94,.56);}});}
-// ---- ホームドア
+// ---- 電車を待つ列の位置 (JR の渋谷駅には、2026 年の時点でホームドアが無い)
 const DR=[];function doors(scene){const N=[];const lines=[0,1,2,3].map(k=>infra.trains.find(t=>t.k===k));for(const p of P)p.k.forEach((k,si)=>{const t=lines[k];if(!t)return;const L=t.line,half=t.n*10,mid=t.stop;const a=new V(),b=new V();const pos=s=>{L.at(s-.4,a);L.at(s+.4,b);const dx=b.x-a.x,dz=b.z-a.z,l=Math.hypot(dx,dz)||1;const x=(a.x+b.x)/2,z=(a.z+b.z)/2,ed=si===0?tab(p.l,z)+.18:tab(p.r,z)-.18;return{x:ed,z,y:py(z),ry:Math.atan2(dx,dz)};};const op=[];for(let i=0;i<t.n;i++)for(let j=0;j<4;j++)op.push(mid-half+10+i*20-7.2+j*4.8);let s0=L.sAt(p.z0+.2),s1=L.sAt(p.z1-.2);if(s0>s1)[s0,s1]=[s1,s0];const D={t,L:[],o:0,op};
-   const fix=(u,v)=>{const n=Math.max(1,Math.ceil((v-u)/3));for(let i=0;i<n;i++){const c=u+(v-u)*(i+.5)/n,l=(v-u)/n;const q=pos(c);if(q.z<p.z0||q.z>p.z1)continue;box('o',.2,1.22,l+.02,q.x,q.y,q.z,C(0xd6d8d8),[.4,.2,.05,0],{ry:q.ry});box('o',.23,.08,l+.02,q.x,q.y+1.22,q.z,DK,mMet,{ry:q.ry});box('o',.215,.07,l+.02,q.x,q.y+.86,q.z,C(k<2?0x80b52e:0x1f9e62),[.4,0,.3,0],{ry:q.ry,f:'lr'});}};let u=s0;for(const c of op){if(c-1<s0+.1||c+1>s1-.1)continue;if(c-1>u)fix(u,c-1);u=c+1;const q=pos(c);D.L.push(q);const q2=pos(c+3.2*(si?1:1));N.push(D);stn.wait.push([k,q.x+(si===0?1.7:-1.7)*Math.cos(q.ry),q.y,q.z,q.ry+(si===0?-1:1)*Math.PI/2,q.z]);}fix(u,s1);D.i0=DR.reduce((s,d)=>s+d.L.length*2,0);DR.push(D);});
- const n=DR.reduce((s,d)=>s+d.L.length*2,0);const g=new THREE.BoxGeometry(.09,1.16,1);g.translate(0,.6,0);const m=std({color:0xaeb6bb,roughness:.25,metalness:.35},{key:'pdoor'});const I=stn.door=new THREE.InstancedMesh(g,m,n);I.frustumCulled=false;I.castShadow=false;I.receiveShadow=true;scene.add(I);for(const d of DR){d.o=-1;setDoor(d,0);}}
+   const fix=()=>{};let u=s0;for(const c of op){if(c-1<s0+.1||c+1>s1-.1)continue;if(c-1>u)fix(u,c-1);u=c+1;const q=pos(c);D.L.push(q);const q2=pos(c+3.2*(si?1:1));N.push(D);stn.wait.push([k,q.x+(si===0?1.7:-1.7)*Math.cos(q.ry),q.y,q.z,q.ry+(si===0?-1:1)*Math.PI/2,q.z]);}fix(u,s1);D.i0=DR.reduce((s,d)=>s+d.L.length*2,0);DR.push(D);});
+DR.length=0;}
 stn.wait=[];const M0=new THREE.Matrix4(),q0=new THREE.Quaternion(),UPV=new V(0,1,0),s0=new V(1,1,1),v0=new V();
 function setDoor(d,o){if(Math.abs(d.o-o)<.002)return;d.o=o;d.L.forEach((q,i)=>{const go=sec(q.z).gone;for(const s of[-1,1]){const u=s*(.5+o*.96);v0.set(q.x+Math.sin(q.ry)*u,q.y,q.z+Math.cos(q.ry)*u);q0.setFromAxisAngle(UPV,q.ry);M0.compose(v0,q0,go?s0.setScalar(0):s0.setScalar(1));stn.door.setMatrixAt(d.i0+i*2+(s>0?1:0),M0);}});stn.door.instanceMatrix.needsUpdate=true;}
 // ---- 壊れる: 16m ごとの区画

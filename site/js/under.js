@@ -1,12 +1,15 @@
 // 渋谷駅の地下: 国のデータ (PLATEAU LOD4) の床・壁・天井・階段をそのまま使う。照明・案内板・改札・広告は想像
 import * as THREE from 'three';import {W,heightAt} from './world.js';import {loadBin,loadJSON,clamp,damp,rng,HR} from './util.js';import {std,G} from './shade.js';import {MB,TPL,K as KD,C,merge} from './interior.js';import {crowd,CL,PD} from './people.js';import {ind} from './indoor.js';
 const V=THREE.Vector3,CS=.25,X0=-186,Z0=-206,NX=1680,NZ=1344;
-export const ug={near:false,npc:[],sol:new Map(),fl:[],on:{},gates:[]};
+export const ug={near:false,npc:[],sol:new Map(),fl:[],fx:[],on:{},gates:[]};
 // 出入口: 中心 x,z / 角度 / 大きさ / 開いている向き / 名前 / 屋根
 export const EXITS=[[-51.8,4,3,7.6,2.6,'-u','A4',1],[133.2,66.7,72,14.9,2.3,'-u','東口',0],[-32.1,21.5,4,3.5,7.2,'-v','A5a',1],[53.6,45.6,83,4.5,5,'+u','',0],[25.6,-10.2,46,5.7,3,'-u','A7a',1],[41.3,-3.9,6,5.8,3,'+u','A7b',1],[-35.1,42.5,10,3.2,6.4,'+v','A5b',1],[-29.3,-17.4,81,3.2,6.1,'+v','A6a',1],[-3.9,-21.5,81,3.2,5.8,'-v','A6b',1],[177.7,-50.3,87,7.5,2.2,'-u','B3',1],[98.9,38.1,74,6.4,5.8,'-u','B7',1],[34.4,45.8,81,9.9,11.5,'+u','A8',1]].map(e=>{const a=e[2]*Math.PI/180,c=Math.cos(a),s=Math.sin(a),u=e[5][1]==='u',k=e[5][0]==='+'?1:-1;return{x:e[0],z:e[1],fx:(u?c:-s)*k,fz:(u?s:c)*k,L:u?e[3]:e[4],W:u?e[4]:e[3],n:e[6],roof:e[7]};});
-G.uHole={value:null};G.uUG={value:null};G.uUD={value:0};
+G.uHole={value:null};const CUT=8;G.uCa={value:Array.from({length:CUT},()=>new THREE.Vector4())};G.uCb={value:Array.from({length:CUT},()=>new THREE.Vector4())};
+// 床に階段の穴を開ける: 見た目 (シェーダー) と当たり判定の両方
+export function cutFloor(L){L.forEach((q,i)=>{G.uCa.value[i].set(q.x,q.z,q.c,q.s);G.uCb.value[i].set(q.l,q.w,q.y,1);const R=Math.hypot(q.l,q.w)+.3;for(let z=q.z-R;z<q.z+R;z+=CS)for(let x=q.x-R;x<q.x+R;x+=CS){const X=(Math.floor((x-X0)/CS)+.5)*CS+X0-q.x,Z=(Math.floor((z-Z0)/CS)+.5)*CS+Z0-q.z;if(Math.abs(X*q.c+Z*q.s)>q.l||Math.abs(-X*q.s+Z*q.c)>q.w)continue;let s=cel(x,z);if(s<0)continue;const k=K[s];for(;s<nc&&K[s]===k;s++)if(Math.abs(F[s]-q.y)<.5)Ce[s]=-999;}});}
+G.uUG={value:null};G.uUD={value:0};
 let nc=0,K,F,Ce,D8,ix,J,tri;
-export async function loadUnder(){const[ab,j]=await Promise.all([loadBin('ug.bin'),loadJSON('ug.json')]);J=j;const v=new DataView(ab),nt=v.getUint32(0,true);nc=v.getUint32(4,true);const d=new Int16Array(ab,8,nt*9),pos=new Int16Array(nt*9);let q=0;for(let a=0;a<3;a++){let l=0;for(let i=a;i<nt*9;i+=3){l=(l+d[q++])<<16>>16;pos[i]=l;}}let p=8+nt*18;tri={n:nt,pos,t:new Uint8Array(ab,p,nt)};p+=nt;const cut=n=>{const r=ab.slice(p,p+n);p+=n;return r;};
+export async function loadUnder(){const[ab,j,wl]=await Promise.all([loadBin('ug.bin'),loadJSON('ug.json'),loadJSON('ugwall.json')]);J=j;J.w=wl;const v=new DataView(ab),nt=v.getUint32(0,true);nc=v.getUint32(4,true);const d=new Int16Array(ab,8,nt*9),pos=new Int16Array(nt*9);let q=0;for(let a=0;a<3;a++){let l=0;for(let i=a;i<nt*9;i+=3){l=(l+d[q++])<<16>>16;pos[i]=l;}}let p=8+nt*18;tri={n:nt,pos,t:new Uint8Array(ab,p,nt)};p+=nt;const cut=n=>{const r=ab.slice(p,p+n);p+=n;return r;};
  const dk=new Uint16Array(cut(nc*2)),f=new Int16Array(cut(nc*2)),c=new Uint8Array(cut(nc));D8=new Uint8Array(cut(nc));K=new Int32Array(nc);F=new Float32Array(nc);Ce=new Float32Array(nc);ix=new Int32Array(NX*NZ).fill(-1);let k=0;for(let i=0;i<nc;i++){k+=dk[i];K[i]=k;F[i]=f[i]/100;Ce[i]=c[i]===255?99:F[i]+c[i]/20;if(ix[k]<0)ix[k]=i;}}
 const cel=(x,z)=>{const i=Math.floor((x-X0)/CS),j=Math.floor((z-Z0)/CS);return i<0||j<0||i>=NX||j>=NZ?-1:ix[j*NX+i];};
 export const node=(x,z,y,up)=>{let s=cel(x,z);if(s<0)return-1;const k=K[s];let b=-1;for(;s<nc&&K[s]===k;s++)if(F[s]<=y+up&&y<Ce[s]&&(b<0||F[s]>F[b]))b=s;return b;};
@@ -15,10 +18,12 @@ export const UGP={ug:1,id:-1,gone:false,st:null,rings:[[]],top:0,base:0,h:0,A:0,
 const hk=(x,z)=>Math.floor(x/4)*4096+Math.floor(z/4);
 export function solid(x,z,ry,w,d,y0,y1,o){const c=Math.cos(ry),s=Math.sin(ry),b={x,z,c,s,w:w/2,d:d/2,y0,y1,...(o||{})};const R=Math.hypot(w,d)/2;const seen=new Set();for(let a=x-R;a<=x+R+4;a+=4)for(let e=z-R;e<=z+R+4;e+=4){const k=hk(Math.min(a,x+R),Math.min(e,z+R));if(seen.has(k))continue;seen.add(k);let l=ug.sol.get(k);if(!l)ug.sol.set(k,l=[]);l.push(b);}return b;}
 const sol=(x,y,z)=>{const l=ug.sol.get(hk(x,z));if(!l)return null;for(const b of l){if(b.sec&&b.sec.gone||y<b.y0||y>b.y1)continue;const dx=x-b.x,dz=z-b.z;if(Math.abs(dx*b.c-dz*b.s)<b.w&&Math.abs(dx*b.s+dz*b.c)<b.d)return b;}return null;};
-W.sx=(x,y,z)=>{if(y>60)return 0;if(sol(x,y,z))return UGP;if(ug.xs){const q=ug.xs(x,y,z);if(q)return q===1?1:UGP;}let s=cel(x,z);if(s>=0){const k=K[s];for(;s<nc&&K[s]===k;s++)if(y>F[s]-.35&&y<Ce[s])return Ce[s]===99&&y>F[s]+3.5?0:1;}if(W.low&&y<heightAt(x,z)-.25)return UGP;return 0;};
-W.sf=(x,y,z,up)=>{const n=node(x,z,y,up);let r=n>=0?F[n]:null;for(const f of ug.fl){const h=f(x,y,z,up);if(h!==null&&(r===null||h>r))r=h;}return r;};
+W.sx=(x,y,z)=>{if(y>60)return 0;if(sol(x,y,z))return UGP;if(ug.xs){const q=ug.xs(x,y,z);if(q)return q===1?1:UGP;}let s=cel(x,z);if(s>=0){const k=K[s];for(;s<nc&&K[s]===k;s++)if(Ce[s]===-999&&y>F[s]-.05&&y<F[s]+2.4)return 1;else if(y>F[s]-.35&&y<Ce[s])return Ce[s]===99&&y>F[s]+3.5?0:1;}if(W.low&&y<heightAt(x,z)-.25)return UGP;return 0;};
+W.sf=(x,y,z,up)=>{const n=node(x,z,y,up);let r=n>=0?F[n]:null;for(const f of ug.fl){const h=f(x,y,z,up);if(h!==null&&(r===null||h>r))r=h;}
+ if(r===null&&y<heightAt(x,z)-1.2)for(const[a,b]of[[CS,0],[-CS,0],[0,CS],[0,-CS]]){const m=node(x+a,z+b,y,up);if(m>=0&&F[m]>y-.6&&(r===null||F[m]>r))r=F[m];}// 床の穴の縁で、地上へ飛び出さないように
+ return r;};
 // カメラ用: すぐ下の床
-W.sfl=(x,y,z)=>{const n=node(x,z,y,.3);return n<0?-99:F[n];};
+W.sfl=(x,y,z)=>{const n=node(x,z,y,.3);let r=n<0?-99:F[n];for(const f of ug.fx){const h=f(x,y,z,.3);if(h!==null&&h>r)r=h;}return r;};
 // ---- 地面の穴と、通りの人・木が避ける範囲
 const inR=(e,x,z,m)=>{const dx=x-e.x,dz=z-e.z;return Math.abs(dx*e.fx+dz*e.fz)<e.L/2+m&&Math.abs(-dx*e.fz+dz*e.fx)<e.W/2+m;};
 export const hole=new Uint8Array(NX*NZ);
@@ -28,7 +33,7 @@ export function markExits(){for(const e of EXITS){const R=Math.hypot(e.L,e.W)/2+
  // 歩道の人が出入口をよける
  W.dodge=p=>{for(const e of EXITS){if(Math.abs(p.fx-e.x)+Math.abs(p.fz-e.z)>18)continue;const dx=p.fx-e.x,dz=p.fz-e.z;const a=dx*e.fx+dz*e.fz,b=-dx*e.fz+dz*e.fx,l=e.L/2+.9,w=e.W/2+.75;if(Math.abs(a)<l&&Math.abs(b)<w){const t=(w-Math.abs(b))*Math.sign(b||1);p.fx-=e.fz*t;p.fz+=e.fx*t;}}};}
 // ---- 材質
-const UGF=`uniform sampler2D uUG;uniform float uUD;
+const UGF=`uniform sampler2D uUG;uniform float uUD;uniform vec4 uCa[${CUT}],uCb[${CUT}];
 float ugD(vec3 p){vec2 uv=(p.xz-vec2(${X0}.,${Z0}.))/vec2(${NX*CS}.,${NZ*CS}.);vec4 s=texture2D(uUG,uv);float b=texelFetch(uUG,ivec2(uv*vec2(${NX/2}.,${NZ/2}.)),0).b;return (p.y>b*18.-.7?s.g:s.r)*12.75;}
 // 天井の蛍光灯: 3.6 x 2.4m ごと。壁に近すぎる所は付けない
 vec2 lpC(vec2 q){vec2 g=vec2(3.6,2.4);return (floor(q/g)+.5)*g;}
@@ -37,7 +42,7 @@ float lpF(vec3 p){vec2 e=abs(p.xz-lpC(p.xz))-vec2(.6,.1);float r=length(max(e,0.
 const ugMat=()=>std({side:THREE.DoubleSide},{key:'under',defines:{INDOOR:1,SSR:1},vPars:'attribute float aT;attribute float aF;flat varying float vTy;flat varying float vFl;varying vec3 vNw;',vert:'vTy=aT;vFl=aF;vNw=normal;',fPars:'#define IN_SUN 0.\nflat varying float vTy;flat varying float vFl;varying vec3 vNw;'+UGF+`
 vec3 inIrr(vec3 p,vec3 n){vec3 pn=p+n*.3;float d=ugD(pn);float k=.62+.34*max(n.y,0.)-.12*max(-n.y,0.);if(n.y>.5)k*=.72+.4*lpF(pn);else if(n.y>-.5)k*=.8+.24*lpF(pn+n*.5);else k*=.88;if(abs(n.y)>.5)k*=mix(.66,1.,smoothstep(0.,.6,d));vec3 o=vec3(3.1,2.98,2.76)*k;float dy=smoothstep(12.4,15.6,p.y)*uUD*(.45+.55*max(n.y,0.));return o+mix(vec3(.72,.85,1.),uSunCol*.12,.25)*dy;}
 vec3 inRad(vec3 p,vec3 R,float rg){vec3 o=vec3(3.1,2.98,2.76)*.2*(.7+.3*R.y);if(R.y>.05&&rg<.6){float t=2.75/R.y;vec3 q=p+R*t;q.y=p.y+.5;float w=.02+rg*t*.3;vec2 e=abs(q.xz-lpC(q.xz))-vec2(.6,.1);o+=vec3(1.,.97,.9)*6.*smoothstep(w,-w,e.x)*smoothstep(w,-w,e.y)*min(1.,.16/w)*lpOK(q)*smoothstep(26.,3.,t);}return o;}`,
- map:`vec3 nW=normalize(vNw);float kd=vTy;vec3 alb=vec3(.55);float rgh=.6,met=0.;vec3 em=vec3(0.);vec2 tw=normalize(vec2(-nW.z,nW.x)+1e-5);vec2 wu=vec2(dot(vWP.xz,tw),vWP.y);float px=max(length(fwidth(vWP.xz)),fwidth(vWP.y));float nr=1.-smoothstep(.02,.12,px);
+ map:`vec3 nW=normalize(vNw);float kd=vTy;if(kd<1.5||kd>5.5)for(int i=0;i<${CUT};i++){if(uCb[i].w<.5||abs(vWP.y-uCb[i].z)>.5)continue;vec2 cd=vWP.xz-uCa[i].xy;if(abs(dot(cd,uCa[i].zw))<uCb[i].x&&abs(dot(cd,vec2(-uCa[i].w,uCa[i].z)))<uCb[i].y)discard;}vec3 alb=vec3(.55);float rgh=.6,met=0.;vec3 em=vec3(0.);vec2 tw=normalize(vec2(-nW.z,nW.x)+1e-5);vec2 wu=vec2(dot(vWP.xz,tw),vWP.y);float px=max(length(fwidth(vWP.xz)),fwidth(vWP.y));float nr=1.-smoothstep(.02,.12,px);
  if(kd<1.5){vec2 g=vWP.xz/.6;vec2 c=floor(g),f=abs(fract(g)-.5);float j=smoothstep(.488-px*.8,.497,max(f.x,f.y));float h=h21(c);alb=vec3(.44,.428,.405)*(.88+.2*h)*(.92+.14*vn(vWP.xz*5.));alb*=1.-.4*j*nr;rgh=.2+.12*vn(vWP.xz*1.3)+.3*j*nr;
   float d=ugD(vWP);float e=1.75;if(abs(d-e)<.4){float gx=ugD(vWP+vec3(.5,0.,0.))-ugD(vWP-vec3(.5,0.,0.)),gz=ugD(vWP+vec3(0.,0.,.5))-ugD(vWP-vec3(0.,0.,.5));float tc=smoothstep(.16,.14,abs(d-e))*step(0.,gx*.31+gz*.95)*step(.45,length(vec2(gx,gz)));if(tc>0.){float dt=smoothstep(.34,.22,length(fract(vWP.xz/.06)-.5))*nr;alb=mix(alb,vec3(.62,.42,.04)*(.8+.35*dt),tc);rgh=mix(rgh,.6,tc);}}}
  else if(kd<2.5){vec2 g=vWP.xz/vec2(1.2,.6);vec2 f=abs(fract(g)-.5);float j=smoothstep(.49-px,.498,max(f.x,f.y));alb=vec3(.74,.73,.71)*(1.-.2*j*nr);rgh=.9;vec2 e=abs(vWP.xz-lpC(vWP.xz))-vec2(.6,.1);float ok=lpOK(vWP-vec3(0.,.3,0.)),w=max(px*.7,.004),ex=max(e.x,e.y);em=vec3(1.,.97,.91)*6.5*smoothstep(w,-w,ex)*ok;alb*=1.-.45*smoothstep(.045,.035,ex)*ok*nr;}
@@ -84,14 +89,18 @@ export function buildUnder(scene){const n=tri.n;const no=new Int8Array(n*12),ty=
  J.p.forEach(([x,y,z,yaw],i)=>{const sx=Math.sin(yaw),sz=Math.cos(yaw);if(i%9===4){const t=TPL['vend2'+(i%2)];for(const s of[-.5,.5]){L.push({T:t,x:x+sx*.38+sz*s,y,z:z+sz*.38-sx*s,ry:yaw,seed:r()});}solid(x+sx*.38,z+sz*.38,yaw,2,.74,y-.2,y+1.85);}else L.push({T:TPL['poster'+(i%6)],x,y:y+.78,z,ry:yaw,sx:2,sy:2,em:7,seed:r()});});
  // 行き止まりのシャッター
  for(const[x,y,z,yaw,w,h]of J.h)b.box(w+.1,h+.1,.05,x+Math.sin(yaw)*.02,y-.05,z+Math.cos(yaw)*.02,C(0x9a9da0),[.4,.55,0,KD.metal],{f:'fblr',ry:yaw});
- // 改札
+ // 元のデータで壁が抜けている床の端をふさぐ
+ for(const[x0,z0,x1,z1,y0,y1]of J.w){const l=Math.hypot(x1-x0,z1-z0);b.box(l+.06,y1-y0,.06,(x0+x1)/2,y0,(z0+z1)/2,C(0xd3d0c8),[.36,0,0,KD.tile],{f:'fb',ry:Math.atan2(-(z1-z0),x1-x0),ao:.95});}
+ // 改札 (副都心線の南側は、ホームへの階段をよけて少し東に置く)
+ for(const q of J.g)if(Math.hypot(q[0]-207.8,q[2]-90.18)<1){q[0]=212.3;q[2]=92.2;q[4]=9.9;}
  J.g.forEach(([x,y,z,a,w],i)=>gateRow(b,A,x,y,z,a,w,i<2?'半蔵門線・田園都市線':'副都心線・東横線'));
  L.push({T:b.done(),x:0,y:0,z:0});const m=new THREE.Mesh(merge(L,23),ind.mat);m.frustumCulled=false;grp.add(m);
  // 地上の出入口
  const bo=new MB(),gl=[];buildExits(bo,A,gl);const o=new THREE.Mesh(merge([{T:bo.done(),x:0,y:0,z:0}],22),ind.mout);o.castShadow=o.receiveShadow=true;o.frustumCulled=false;scene.add(o);
  {const p=[],q=[],ii=[];for(const[a,c,y0,y1]of gl){const i=p.length/3,nx=-(c[1]-a[1]),nz=c[0]-a[0],l=Math.hypot(nx,nz);p.push(a[0],y0,a[1],c[0],y0,c[1],c[0],y1,c[1],a[0],y1,a[1]);for(let k=0;k<4;k++)q.push(nx/l,0,nz/l);ii.push(i,i+1,i+2,i,i+2,i+3);}const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(p,3));g.setAttribute('normal',new THREE.Float32BufferAttribute(q,3));g.setIndex(ii);const m=new THREE.Mesh(g,ind.glass);m.renderOrder=60;m.frustumCulled=false;scene.add(m);}
  const sg=A.mesh();scene.add(sg);me.renderOrder=m.renderOrder=6;sg.renderOrder=5;
- UR.set(J.n,J.e,(x,z,y)=>{const n=node(x,z,y,.45);return n<0?null:F[n];},b=>{const n=node(J.n[b*3],J.n[b*3+2],J.n[b*3+1]+.2,.4);return n<0?0:clamp(D8[n]/20-.6,0,1.5);});ug.J=J;ug.adj=UR.adj;}
+ const go=()=>{UR.set(J.n,J.e,(x,z,y)=>{const n=node(x,z,y,.45);return n<0?null:F[n];},b=>{const n=node(J.n[b*3],J.n[b*3+2],J.n[b*3+1]+.2,.4);return n<0?0:clamp(D8[n]/20-.6,0,1.5);});ug.J=J;ug.adj=UR.adj;};go();
+ ug.trim=f=>{const n=J.n,e=[];for(let i=0;i<J.e.length;i+=2){const a=J.e[i]*3,b=J.e[i+1]*3;if(!f(n[a],n[a+1],n[a+2],n[b],n[b+1],n[b+2]))e.push(J.e[i],J.e[i+1]);}const c=J.e.length-e.length;J.e=e;go();return c/2;};}
 // 改札の列: 中心・床・横の向き・幅
 export function gateRow(b,A,x,y,z,a,w,name){const cx=Math.cos(a),cz=Math.sin(a),ry=-a;const n=Math.max(2,Math.floor((w-.5)/.8));const wd=n*.8+.2;const T0=C(0xc9ccd0),D0=C(0x2a2d31);for(let i=0;i<=n;i++){const u=-wd/2+.1+i*.8,X=x+cx*u,Z=z+cz*u;b.box(.2,.95,1.6,X,y,Z,T0,[.3,.75,0,KD.metal],{ry});b.box(.21,.06,1.62,X,y+.95,Z,D0,[.35,.2,0,0],{ry});for(const s of[-1,1]){const px=X-cz*s*.55,pz=Z+cx*s*.55;b.cyl(.075,.075,.014,px,y+1.01,pz,14,C(0x59b8ff),[.4,0,2.4,0]);b.box(.1,.1,.012,X-cz*s*.806,y+.72,Z+cx*s*.806,s>0?C(0x46e08a):C(0xff5a4a),[.4,0,2.2,0],{ry,f:'fb'});}solid(X,Z,ry,.2,1.6,y-.2,y+1.02);}
  // 脇のガラス柵
@@ -129,6 +138,6 @@ export function region(){const R={ug:1,si:23,li:0,q:{f:0,B:{}},npc:[],n:null,adj
  return R;}
 const UR=region();UR.li=48;ug.npc=UR.npc;W.ugStep=(p,dt,to)=>p.in.go(p,dt,to);
 // ---- 進行
-export function stepUnder(dt,pl,day){const p=pl.pos;ug.pl=p;const n=node(p.x,p.z,p.y+.3,.6),gy=heightAt(p.x,p.z);const act=n>=0&&p.y<gy-.35&&!W.cur;W.low=act?'渋谷駅 '+(F[n]>7?'B1F':F[n]>3.2?'B2F':'B3F'):null;let d=1e9;for(const e of EXITS)d=Math.min(d,Math.hypot(e.x-p.x,e.z-p.z));ug.near=act||d<75&&p.y<gy+60;ug.grp.visible=act||d<260;G.uUD.value=day;if(act)G.uInL.value.set(3.1,2.98,2.76,1);
- UR.step(dt,p,ug.near,act?105:d<38&&p.y<gy+8?45:0);
+export function stepUnder(dt,pl,day){const p=pl.pos;ug.pl=p;const n=node(p.x,p.z,p.y+.3,.6),gy=heightAt(p.x,p.z);const mn=ug.at?ug.at(p):null;const fy=n>=0?F[n]:p.y<gy-1.2?W.sf(p.x,p.y+.3,p.z,.6):null;const act=(fy!==null||mn)&&p.y<gy-.35&&!W.cur;W.low=act?mn||'渋谷駅 '+(fy>7?'B1F':fy>3.2?'B2F':'B3F'):null;let d=1e9;for(const e of EXITS)d=Math.min(d,Math.hypot(e.x-p.x,e.z-p.z));ug.near=act||d<75&&p.y<gy+60;ug.grp.visible=act||d<260;G.uUD.value=day;if(act)G.uInL.value.set(3.1,2.98,2.76,1);
+ UR.step(dt,p,ug.near,act?mn?0:p.y<7?80:105:d<38&&p.y<gy+8?45:0);
  for(const g of ug.gates){const dx=p.x-g.x,dz=p.z-g.z;const s=dx*g.nx+dz*g.nz,u=dx*g.cx+dz*g.cz;const on=Math.abs(p.y-g.y)<1&&Math.abs(u)<g.w&&Math.abs(s)<1.4;const q=Math.sign(s);if(on&&g.s&&q!==g.s&&ug.on.gate)ug.on.gate();g.s=on?q:0;}}

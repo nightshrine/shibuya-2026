@@ -37,7 +37,7 @@ float big=fbm(p*.045),mid=fbm(p*.6);
  // マンホール
  vec2 mc=floor(p/17.),mp=(fract(p/17.)-.5)*17.-(h22(mc)-.5)*9.;float mr=length(mp);float mh=smoothstep(.32+aa,.32,mr)*step(.55,h21(mc+7.))*step(sR,-1.);if(mh>0.){float gd=step(.5,fract(mp.x*9.))*.5+step(.5,fract(mp.y*9.))*.5;alb=mix(alb,vec3(.11,.105,.1)*(.7+.5*gd),mh);rgh=mix(rgh,.42,mh);nT=mix(nT,vec3((gd-.5)*.4,0.,1.),mh);}
  // 敷地
- float lot=smoothstep(-aa,aa,sR);if(lot>0.){vec2 lu=p*.27;vec3 l=texture(uGA,vec3(lu,2.)).rgb;vec4 ln=texture(uGN,vec3(lu,2.));vec3 lc=l*(.5+.55*big)*mix(vec3(.75),vec3(.62,.56,.5),step(.6,h21(floor(p/37.))));alb=mix(alb,lc,lot);rgh=mix(rgh,.5+.45*ln.b,lot);nT=mix(nT,vec3(ln.xy*2.-1.,1.),lot);}
+ float lot=smoothstep(-aa,aa,sR);if(lot>0.){vec2 lu=p*.27;vec3 l=texture(uGA,vec3(lu,2.)).rgb;vec4 ln=texture(uGN,vec3(lu,2.));vec3 lc=l*(.5+.55*big)*mix(vec3(.75),vec3(.62,.56,.5),step(.6,h21(floor(p/37.))));if(p.x>1.&&p.x<92.&&p.y>8.&&p.y<74.){vec2 bu=p*mat2(.985,.174,-.174,.985);vec2 g=bu/vec2(.6,.3);g.x+=.5*step(.5,fract(g.y*.5));vec2 gc=floor(g),gf=abs(fract(g)-.5);float jt=smoothstep(.5-aa*1.2,.5,max(gf.x+.012,gf.y+.024));lc=mix(vec3(.205,.098,.075),vec3(.27,.145,.11),h21(gc))*(.7+.5*big)*(.85+.3*mid)*(1.-.45*jt*smoothstep(.12,.03,aa));}alb=mix(alb,lc,lot);rgh=mix(rgh,.5+.45*ln.b,lot);nT=mix(nT,vec3(ln.xy*2.-1.,1.),lot);}
  float pk=smoothstep(.3,-.3,sP+mid*.8-.4)*lot;if(pk>0.){vec3 g=texture(uGA,vec3(p*.3,3.)).rgb;vec4 gn=texture(uGN,vec3(p*.3,3.));alb=mix(alb,g*mix(vec3(.55,.75,.35),vec3(1.),mid),pk);rgh=mix(rgh,.92,pk);nT=mix(nT,vec3(gn.xy*2.-1.,1.),pk);}
  float gut=smoothstep(.45,.0,-sR)*step(sR,0.);alb*=1.-.35*gut;
 #endif
@@ -60,7 +60,7 @@ float cgAO=1.;
  if(gN.y<.5){diffuseColor.rgb=vec3(.4,.39,.37)*(.7+.4*mid)*mix(1.,.6,wet);Nw=gN;rgh=.7;}
 #endif
 `;
- const hooks=(k,D)=>({key:'ground'+k,defines:{SSR:1,...D},uniforms:U,vPars:'varying vec3 vNWg;varying float vK;\n#ifdef SLAB\nattribute float aK;\n#endif',vert:'\n#ifdef SLAB\nvK=aK;\n#else\nvK=0.;\n#endif\n',vPost:'vNWg=normalize(objectNormal);',fPars:F+'varying vec3 vNWg;',map:BODY,rough:'roughnessFactor=rgh;',normal:'normal=normalize((viewMatrix*vec4(Nw,0.)).xyz);'});
+ const hooks=(k,D)=>({key:'ground'+k,defines:{SSR:1,...D},uniforms:U,vPars:'varying vec3 vNWg;varying float vK;\n#ifdef SLAB\nattribute float aK;\n#endif',vert:'\n#ifdef SLAB\nvK=aK;\n#else\nvK=0.;\n#endif\n',vPost:'vNWg=normalize(objectNormal);',fPars:F+'varying vec3 vNWg;',map:BODY+'\n#ifndef SLAB\n{float pk=smoothstep(-650.,-672.,vWP.z)*step(-600.-max(0.,(vWP.z+790.)*3.),vWP.x)*step(vWP.x,100.)*(1.-step(-795.,vWP.z)*step(vWP.x,-245.));float gn=vn(vWP.xz*.05)*.6+vn(vWP.xz*.6)*.4;diffuseColor.rgb=mix(diffuseColor.rgb,mix(vec3(.075,.085,.035),vec3(.15,.125,.07),gn),pk);}\n#endif\n',rough:'roughnessFactor=rgh;',normal:'normal=normalize((viewMatrix*vec4(Nw,0.)).xyz);'});
  ground.U=U;const mT=std({metalness:0},hooks('t',{}));
  // 地形
  const {N,SP,H,dem}=W;const T=8,n=(N-1)/T;for(let tj=0;tj<T;tj++)for(let ti=0;ti<T;ti++){const m=n+1,pos=new Float32Array(m*m*3),nor=new Float32Array(m*m*3),idx=new Uint32Array(n*n*6);for(let j=0;j<m;j++)for(let i=0;i<m;i++){const gi=ti*n+i,gj=tj*n+j,k=(j*m+i)*3;const y=dem[gj*N+gi];pos[k]=gi*SP-H;pos[k+1]=y;pos[k+2]=gj*SP-H;const xl=dem[gj*N+Math.max(0,gi-1)],xr=dem[gj*N+Math.min(N-1,gi+1)],zl=dem[Math.max(0,gj-1)*N+gi],zr=dem[Math.min(N-1,gj+1)*N+gi];const nx=(xl-xr)/(2*SP),nz=(zl-zr)/(2*SP),l=Math.hypot(nx,1,nz);nor[k]=nx/l;nor[k+1]=1/l;nor[k+2]=nz/l;}

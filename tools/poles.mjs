@@ -1,0 +1,25 @@
+// 裏通りの電柱と電線の置き場所を決める。OSM の道と建物から計算する (電柱の正確な位置のデータは無いので、置き場所は想像)
+import fs from 'fs';import zlib from 'zlib';import {toX,toZ} from './geo.mjs';
+const S='./';const J=n=>JSON.parse(zlib.gunzipSync(fs.readFileSync(S+'game/site/data/'+n+'.json.gz')));
+const city=J('city'),net=J('net');const osm=JSON.parse(fs.readFileSync(S+'raw/osm/shibuya.json')).elements;
+const P=[],G=new Map();for(const b of city.b)for(const p of b.p){const r=p.r[0],q=[];for(let i=0;i<r.length;i+=2)q.push([r[i]/100,r[i+1]/100]);let x0=1e9,x1=-1e9,z0=1e9,z1=-1e9;for(const v of q){x0=Math.min(x0,v[0]);x1=Math.max(x1,v[0]);z0=Math.min(z0,v[1]);z1=Math.max(z1,v[1]);}const o={q,h:(p.t-b.b)/100};P.push(o);for(let i=Math.floor(x0/16);i<=x1/16;i++)for(let j=Math.floor(z0/16);j<=z1/16;j++){const k=i+','+j;(G.get(k)||G.set(k,[]).get(k)).push(o);}}
+const inP=(p,x,z)=>{let c=false;for(let i=0,j=p.length-1;i<p.length;j=i++){const a=p[i],b=p[j];if((a[1]>z)!==(b[1]>z)&&x<(b[0]-a[0])*(z-a[1])/(b[1]-a[1])+a[0])c=!c;}return c;};
+const bld=(x,z,h=0)=>(G.get(Math.floor(x/16)+','+Math.floor(z/16))||[]).some(o=>o.h>h&&inP(o.q,x,z));
+const HW={residential:1,unclassified:1,living_street:1,service:1,pedestrian:1,footway:0};const BIG=/^(trunk|primary|secondary|tertiary|motorway)/;
+const big=[];const ways=[];for(const e of osm){const t=e.tags||{};if(e.type!=='way'||!t.highway||!e.geometry||t.tunnel||t.bridge||+t.layer||t.area==='yes')continue;const g=e.geometry.map(p=>[toX(p.lon),toZ(p.lat)]);const rs=[];let L=0;for(let i=1;i<g.length;i++){const[a,b]=[g[i-1],g[i]],l=Math.hypot(b[0]-a[0],b[1]-a[1]);if(l<.05)continue;for(let s=0;s<l;s+=1)rs.push([a[0]+(b[0]-a[0])*s/l,a[1]+(b[1]-a[1])*s/l,(b[0]-a[0])/l,(b[1]-a[1])/l]);L+=l;}
+ if(BIG.test(t.highway)){for(const r of rs)big.push(r);continue;}if(!HW[t.highway]||t.service==='parking_aisle'||/センター街|道玄坂$|公園通り|文化村通り|井ノ頭通り|宮益坂|明治通り|玉川通り|スペイン坂|ファイアー|神宮通り|オルガン坂|キャットストリート|渋谷中央通り|プラザ通り|表参道|リバーストリート|マークシティ|ファーストタワー|LOVEZ|遊歩道/.test(t.name||''))continue;if(L<14)continue;ways.push({rs,L,n:t.name||'',k:t.highway});}
+const BG=new Set(big.map(b=>Math.round(b[0]/3)+','+Math.round(b[1]/3)));const nearBig=(x,z)=>{for(let i=-3;i<=3;i++)for(let j=-3;j<=3;j++)if(BG.has((Math.round(x/3)+i)+','+(Math.round(z/3)+j)))return true;return false;};
+const wall=(x,z,nx,nz)=>{for(let d=.5;d<8;d+=.25)if(bld(x+nx*d,z+nz*d))return d;return 99;};
+const h=(a,b)=>{const s=Math.sin(a*127.1+b*311.7)*43758.5453;return s-Math.floor(s);};
+const pts=[],wire=[];const obs=[...net.trees,...net.lamps,...net.signals];const DG=new Map();const free=(x,z)=>!pts.some(p=>Math.hypot(p[0]-x,p[1]-z)<15)&&!obs.some(o=>Math.hypot(o[0]-x,o[1]-z)<1.6);
+const cross=(a,b,y)=>{const L=Math.hypot(b[0]-a[0],b[1]-a[1]);for(let s=.8;s<L-.8;s+=.8)if(bld(a[0]+(b[0]-a[0])*s/L,a[1]+(b[1]-a[1])*s/L,y))return true;return false;};
+ways.sort((a,b)=>b.L-a.L);for(const w of ways){const sd=h(w.L,w.rs[0][0])<.5?1:-1;let last=null,acc=9+h(w.L,2)*8;for(let i=0;i<w.rs.length;i++){acc++;if(acc<24)continue;const[x,z,dx,dz]=w.rs[i];if(Math.max(Math.abs(x),Math.abs(z))>560)continue;if(Math.hypot(x,z)<150||nearBig(x,z))continue;const nx=-dz*sd,nz=dx*sd;const d=wall(x,z,nx,nz),e=wall(x,z,-nx,-nz);if(d>5||e>9||d+e<3.2)continue;const o=d-.42;const px=x+nx*o,pz=z+nz*o;if(bld(px,pz)||!free(px,pz))continue;const id=pts.length;pts.push([+px.toFixed(2),+pz.toFixed(2),+Math.atan2(-nx,-nz).toFixed(2),h(px,pz)<.34?1:0]);if(last!==null){const a=pts[last],L=Math.hypot(a[0]-px,a[1]-pz);if(L<46&&!cross(a,[px,pz],8.5))wire.push([last,id]);}last=id;acc=0;}}
+// 近い柱どうしもつなぐ
+for(let i=0;i<pts.length;i++){let c=wire.filter(w=>w[0]===i||w[1]===i).length;if(c>=2)continue;const L=pts.map((p,j)=>[Math.hypot(p[0]-pts[i][0],p[1]-pts[i][1]),j]).filter(q=>q[1]!==i&&q[0]<38).sort((a,b)=>a[0]-b[0]);for(const[,j]of L){if(c>=2)break;if(wire.some(w=>(w[0]===i&&w[1]===j)||(w[1]===i&&w[0]===j))||cross(pts[i],pts[j],8.5))continue;wire.push([i,j]);c++;}}
+// 電線の付かない柱は置かない
+const use=new Set(wire.flat());const ix=new Map([...use].sort((a,b)=>a-b).map((v,i)=>[v,i]));const Q=[...ix.keys()].map(i=>pts[i]);const Wr=wire.map(w=>w.map(v=>ix.get(v)));
+// 家への引き込み線
+const drop=[];Q.forEach((p,i)=>{for(let k=0;k<2;k++){const a=h(p[0],k)*6.283;for(let q=0;q<12;q++){const A=a+q*.5236,ux=Math.sin(A),uz=Math.cos(A);let d=2.5;for(;d<13;d+=.3)if(bld(p[0]+ux*d,p[1]+uz*d,5))break;if(d<12.9&&d>3.2){drop.push([i,+(p[0]+ux*d).toFixed(2),+(p[1]+uz*d).toFixed(2)]);break;}}}});
+// 冬の電飾を付ける街路樹 (道玄坂・宮益坂)
+const il=new Set();for(const e of osm){const t=e.tags||{};if(e.type!=='way'||!e.geometry||!/^(道玄坂|宮益坂)/.test(t.name||'')||t.tunnel)continue;const g=e.geometry.map(p=>[toX(p.lon),toZ(p.lat)]);net.trees.forEach(([x,z],i)=>{for(let k=1;k<g.length;k++){const[a,b]=[g[k-1],g[k]],dx=b[0]-a[0],dz=b[1]-a[1],u=Math.max(0,Math.min(1,((x-a[0])*dx+(z-a[1])*dz)/(dx*dx+dz*dz+1e-9)));if(Math.hypot(a[0]+dx*u-x,a[1]+dz*u-z)<15){il.add(i);break;}}});}console.log('電飾の木',il.size);
+fs.writeFileSync(S+'game/site/data/poles.json.gz',zlib.gzipSync(JSON.stringify({p:Q,w:Wr,d:drop,t:[...il]}),{level:9}));console.log('道',ways.length,'柱',Q.length,'電線',Wr.length,'引き込み',drop.length);
