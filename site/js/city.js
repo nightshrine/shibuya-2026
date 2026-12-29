@@ -115,6 +115,9 @@ if(st==7){
  else {wx0=mix(.14,.3,sd.x);wx1=1.-wx0;wy0=.3;wy1=.76;}
  float vs=v-(shop>0.?mix(o0,o1,clamp((floor(u/bw)+.5)*bw/max(vG.x,.1),0.,1.)):0.);bool isShop=vs<shop;float V=isShop?vs:v-shop;float FH=isShop?shop:fh;vec2 cell=vec2(floor(u/bw),isShop?-1.:floor(V/fh));vec2 cp=vec2(u-cell.x*bw,isShop?vs:V-cell.y*fh);
  float dUn=floor(cell.x*.5),dH=h21(vec2(dUn,seed*43.+2.)),dW=h21(vec2(cell.x,seed*29.+7.));bool dor=isShop&&front&&abs(mod(cell.x,2.)-step(.5,dH))<.5;float gTop=0.;
+#ifdef ROOM
+ bool act=isShop&&front&&rb(vK,cell.x);if(act)dor=rb(vH,cell.x);
+#endif
  if(isShop){if(front){wx0=.03;wx1=.97;gTop=min(2.62,shop*.75);wy0=(dor?.02:dW<.28?.78:dW<.55?.34:.09)/shop;wy1=gTop/shop;inset=dor?.42:.2;kind=2.;}else{wx0=.35;wx1=.65;wy0=.35;wy1=.6;kind=0.;inset=.12;}}
  bool body=topD>1.05;
  // 隣のビルに面した側の壁: 窓が少なく、配管と室外機の跡がある
@@ -124,7 +127,7 @@ if(st==7){
  float mk=pulse(cw,wx0,wx1,pw.x/bw)*pulse(ch,wy0,wy1,pw.y/FH);if(!body||blk||(side&&h21(vec2(cell.x,seed*13.))<.7))mk=0.;
  float cellR=h21(cell+seed*77.);bool blind=(st==2&&cellR>.86);if(blind)mk=0.;
  float shut=isShop&&front?step(.86,h21(vec2(cell.x,seed*31.))):0.;
- if(nTn>0&&isShop&&front){int k=min(int(clamp((floor(u/bw/2.)*2.+1.)*bw/max(vG.x,.1),0.,.999)*float(nTn)),3);int ct=(code>>(7+4*k))&15;shopT=ct==0?-1.:ct==2?2.:ct==1||ct==3?0.:ct>=5&&ct<=8?1.:ct==9?3.:4.;if(shopT>=0.)shut=0.;}
+ if(nTn>0&&isShop&&front){int k=min(int(clamp((floor(u/bw/2.)*2.+1.)*bw/max(vG.x,.1),0.,.999)*float(nTn)),3);int ct=(code>>(7+4*k))&15;shopT=ct==0?-1.:ct==2?2.:ct==1||ct==3?0.:ct>=5&&ct<=8?1.:ct==9?3.:4.;if(shopT>=0.)shut=0.;if(ct==12){shopT=-1.;shut=1.;}}
  // 遠くでは部屋ごとの明暗を平均に寄せる
  float far1=smoothstep(.35,1.4,px/ min(bw,fh));
  vec3 gN=vec3(0.,0.,1.);
@@ -144,6 +147,10 @@ if(st==7){
    if(isShop&&front){float tr=dor?.075:.02;if(dor||dH>.4)sash=max(sash,1.-smoothstep(tr,tr+pw.y,abs(g.y-2.14)));
     if(dor&&g.y<2.14){float lf=min(dx,abs(dx-dw));sash=max(sash,1.-smoothstep(.026,.026+pw.x,lf));sash=max(sash,step(dx,dw)*(1.-smoothstep(.1,.1+pw.y,g.y)));}}
    if(st==1)sash=max(sash,pulse(u/1.4,.0,.045,pw.x/1.4));
+   
+#ifdef ROOM
+   if(act){if(sash<.5||(dor&&g.y<2.13&&dx<dw))discard;sash=1.;}
+#endif
    sash*=nearK*.9+.1*(1.-nearK);
    vec3 rz=vec3(bw,kind>1.5?min(FH,2.95):FH,isShop?7.:st==3?5.:6.5);float lit;vec3 rp=vec3(clamp(g.x,.01,bw-.01),clamp(g.y,.01,rz.y-.01),-.001);
    vec2 rc=cell;if(st==0||st==1||st==5){ // オフィスは 3 スパンで 1 部屋
@@ -152,6 +159,10 @@ if(st==7){
    vec3 ic=room(rc,rp,rz,normalize(vec3(-vt.x,-vt.y,-vt.z)),seed,kind,px,lit);
    vec3 avg=vec3(1.,.84,.64)*(kind>1.5?.62:.2)*uLit;ic=mix(ic,avg*(.35+1.3*h21(floor(cell/3.)+seed)),far1*.85);
    if(isShop&&front)ic*=1.5;
+
+#ifdef ROOM
+   if(act)ic=vec3(0.);
+#endif
    em=ic*(1.-sash)*mk*.85;
    vec3 rnd=h32(cell*1.31+seed*17.);gN=normalize(vec3((rnd.xy-.5)*.022,1.));
    vec3 ga=mix(gt,gt*(.8+.4*rnd.z),.6);
@@ -194,17 +205,23 @@ diffuseColor.rgb=alb;
  em+=vec3(1.,.28,.05)*uHot*smoothstep(.06,.0,dn-dd*1.05)*step(.02,dd)*6.;
 #endif
 `;
-export function facadeMat(dmg,dyn){const m=std({color:0xffffff,roughness:1,metalness:1,side:dmg?THREE.DoubleSide:THREE.FrontSide},{key:'facade'+(dmg?1:0)+(dyn?'d':''),defines:{SSR:1,CG_AO:1,...(dmg?{DMG:1}:{}),...(dyn?{DYN:'0.'}:{})},uniforms:{uWA:city.uWA,uWN:city.uWN,uPal:city.uPal,...(dmg?{uHot:city.uHot}:{})},
+export function facadeMat(dmg,dyn,room){const m=std({color:0xffffff,roughness:1,metalness:1,side:dmg?THREE.DoubleSide:THREE.FrontSide},{key:'facade'+(dmg?1:0)+(dyn?'d':'')+(room?'r':''),defines:{SSR:1,CG_AO:1,...(room?{ROOM:1}:{}),...(dmg?{DMG:1}:{}),...(dyn?{DYN:'0.'}:{})},uniforms:{uWA:city.uWA,uWN:city.uWN,uPal:city.uPal,...(dmg?{uHot:city.uHot}:{})},
  vPars:`attribute vec4 aF;attribute vec4 aG;varying vec2 vU;flat varying vec4 vF;flat varying vec4 vG;varying vec3 vNW;
 #ifdef DMG
 attribute float aD;varying float vD;
 #endif
+#ifdef ROOM
+attribute vec4 aK;attribute vec4 aH;flat varying vec4 vK;flat varying vec4 vH;
+#endif
 `,vert:`vU=uv;vF=aF;vG=aG;
+#ifdef ROOM
+vK=aK;vH=aH;
+#endif
 #ifdef DMG
 vD=aD;
 #endif
 `,vPost:`vNW=normalize(mat3(modelMatrix)*objectNormal);`,
- fPars:(dmg?'varying float vD;uniform float uHot;\n':'')+FP,map:MAP,rough:'roughnessFactor=rgh;',metal:'metalnessFactor=met;',normal:'normal=normalize((viewMatrix*vec4(Nw,0.)).xyz);'+(dmg?'if(!gl_FrontFacing){normal=-normal;diffuseColor.rgb=vec3(.22,.21,.2)*(.6+.6*vn(vU*3.));em=vec3(0.);roughnessFactor=.95;metalnessFactor=0.;}':''),emis:'totalEmissiveRadiance=em*uLit;'});m.shadowSide=THREE.FrontSide;if(dmg)m.shadowSide=THREE.DoubleSide;return m;}
+ fPars:(dmg?'varying float vD;uniform float uHot;\n':'')+(room?'flat varying vec4 vK;flat varying vec4 vH;bool rb(vec4 m,float c){if(c<0.||c>95.)return false;float k=m[int(c/24.)];return mod(floor(k/exp2(mod(c,24.))),2.)>.5;}\n':'')+FP,map:MAP,rough:'roughnessFactor=rgh;',metal:'metalnessFactor=met;',normal:'normal=normalize((viewMatrix*vec4(Nw,0.)).xyz);'+(dmg?'if(!gl_FrontFacing){normal=-normal;diffuseColor.rgb=vec3(.22,.21,.2)*(.6+.6*vn(vU*3.));em=vec3(0.);roughnessFactor=.95;metalnessFactor=0.;}':''),emis:'totalEmissiveRadiance=em*uLit;'});m.shadowSide=THREE.FrontSide;if(dmg)m.shadowSide=THREE.DoubleSide;return m;}
 // ---- 建物ごとの見た目を決める
 export function styleOf(P){const B=P.b,u=B.usage,r=h1(B.id,7.7),A=P.A,H=P.h;let s;
  const lm=LMK[nameOf(B)];if(lm)return lm[0];if(B.k)s=B.k;else if(u===401||u===421)s=H>55?0:r<.34?0:r<.68?1:2;else if(u===402||u===404||u===461)s=H>90?0:r<.4?4:r<.7?2:1;else if(u===403)s=H>90?0:2;else if(u===412)s=H>80?(r<.5?3:0):3;else if(u===411)s=2;else if(u===413||u===414||u===415)s=r<.45?2:r<.75?3:r<.88?1:4;else s=r<.5?1:2;
@@ -225,13 +242,16 @@ export const glassTop=P=>Math.min(2.62,P.shop*.75);
 const dSeg=(x,z,e)=>{const dx=e.r[0]-e.l[0],dz=e.r[1]-e.l[1];const t=clamp(((x-e.l[0])*dx+(z-e.l[1])*dz)/(dx*dx+dz*dz),0,1);return[Math.hypot(e.l[0]+dx*t-x,e.l[1]+dz*t-z),t];};
 // 隣の棟や別の棟に隠れていない、道に面した辺
 const open=(P,e)=>{let n=0;for(const t of[.15,.5,.85]){const x=e.l[0]+(e.r[0]-e.l[0])*t+e.nx*.5,z=e.l[1]+(e.r[1]-e.l[1])*t+e.nz*.5;let h=0;for(const p of near(x,z))if(p!==P&&p.base<P.base+2.8&&p.top>P.base+3&&inPart(p,x,z)){h=1;break;}n+=h?0:1;}return n>1;};
-export function assignTen(){for(const B of W.bldgs){if(!B.ten.length&&B.bn<0)continue;const E=[];for(const P of B.parts)if(P.shop)for(const e of P.edges)if(e.fr&&e.L>2.2&&open(P,e))E.push([P,e]);E.sort((a,b)=>b[1].L-a[1].L);B.E=E;const G=B.ten.filter(t=>t.f===1);if(!G.length||!E.length)continue;
+// 店のデータがない辺の業種 (想像)。11 = 閉まった店
+const guess=(P,e,B)=>{const u=B.usage,n=clamp(Math.round(e.L/8),1,4),o=[];const S=u===402||u===404?[1,4,6,2,3,8,0,7,5]:u===401||u===421?[10,6,0,9,3,4]:u===403?[10,4,6]:u===411||u===412||u===413?[10,3,6,0]:[4,1,3,2,7,0,6];const main=e===B.E[0][1];for(let k=0;k<n;k++){const r=h1(B.id,k+e.l[0]*.01,8.8);const c=k===0&&main&&(u===401||u===403||u===411||u===412||u===413||u===421)?10:S[Math.floor(h1(B.id,k+e.l[1]*.01,2.6)*S.length)];o.push({c:e.L/n<7&&!(k===0&&main)&&r<(u===411||u===413||u>413?.45:.16)?11:c,t:null});}return o;};
+export function assignTen(){for(const B of W.bldgs){const E=[];for(const P of B.parts)if(P.shop)for(const e of P.edges)if(e.fr&&e.L>2.2&&open(P,e))E.push([P,e]);E.sort((a,b)=>b[1].L-a[1].L);B.E=E;tenOf(B,E);for(const[P,e]of E)e.us=e.ts?e.ts.map(t=>({c:t.c,t})):guess(P,e,B);}}
+function tenOf(B,E){{const G=B.ten.filter(t=>t.f===1);if(!G.length||!E.length)return;
  for(const[,e]of E){e.ts=null;e.q=[];}
  for(const t of G){let b=null,bs=1e9;for(const q of E){const e=q[1];if(e.q.length>=Math.min(7,Math.max(1,Math.floor(e.L/2.6))))continue;const[d,u]=dSeg(t.x,t.z,e);const s=d-Math.min(e.L,14)*.22+e.q.length*.8;if(s<bs){bs=s;b=[q,u];}}if(b){b[0][1].q.push([t,b[1]]);}}
  for(const[P,e]of E)if(e.q.length){e.q.sort((a,b)=>a[1]-b[1]);const n=e.q.length;e.ts=e.q.map(([t],k)=>{t.P=P;t.e=e;t.u0=k*e.L/n;t.u1=(k+1)*e.L/n;return t;});}
- for(const[,e]of E){delete e.q;if(e.ts||e.L<3.2)continue;const mx=(e.l[0]+e.r[0])/2,mz=(e.l[1]+e.r[1])/2;let b=null,bd=1e9;for(const t of G)if(t.e){const d=dSeg(mx,mz,t.e)[0];if(d<bd){bd=d;b=t;}}if(b&&bd<16)e.ts=[b];}}}
-export const codeOf=e=>{if(!e.ts)return 0;const n=e.ts.length;let c=n*16;for(let k=0;k<Math.min(4,n);k++)c+=(e.ts[k].c+1)*128*16**k;return c;};
-export function emitWall(g,P,e,extra){const{bw}=wallAttrs(P,e);const F=[P.style+codeOf(e),P.seed,P.fh,bw],GG=packG(P,e);const n=[e.nx,0,e.nz];const dn=P.lift?0:3;const mk=(p,u,y)=>g.v({position:[p[0],P.base+y,p[1]],normal:n,uv:[u,y],aF:F,aG:GG,...extra});const a=mk(e.l,0,-dn),b=mk(e.r,e.L,-dn),c=mk(e.r,e.L,P.h),d=mk(e.l,0,P.h);g.q(a,b,c,d);
+ for(const[,e]of E){delete e.q;if(e.ts||e.L<3.2||e.L>9&&h1(e.l[0],e.l[1])<.6)continue;const mx=(e.l[0]+e.r[0])/2,mz=(e.l[1]+e.r[1])/2;let b=null,bd=1e9;for(const t of G)if(t.e){const d=dSeg(mx,mz,t.e)[0];if(d<bd){bd=d;b=t;}}if(b&&bd<16)e.ts=[b];}}}
+export const codeOf=e=>{if(!e.us)return 0;const n=e.us.length;let c=n*16;for(let k=0;k<Math.min(4,n);k++)c+=(e.us[k].c+1)*128*16**k;return c;};export const openE=open;
+export function emitWall(g,P,e,extra){const{bw}=wallAttrs(P,e);const F=[P.style+codeOf(e),P.seed,P.fh,bw],GG=packG(P,e);const n=[e.nx,0,e.nz];const dn=P.lift?0:3;e.i0=g.i.length;const mk=(p,u,y)=>g.v({position:[p[0],P.base+y,p[1]],normal:n,uv:[u,y],aF:F,aG:GG,...extra});const a=mk(e.l,0,-dn),b=mk(e.r,e.L,-dn),c=mk(e.r,e.L,P.h),d=mk(e.l,0,P.h);g.q(a,b,c,d);
  if(P.par){const m=(p,u,y)=>g.v({position:[p[0]-e.nx*.22,P.base+y,p[1]-e.nz*.22],normal:[-e.nx,0,-e.nz],uv:[u,y],aF:[7,P.seed,1,1],aG:GG,...extra});const y0=P.h-P.par;const A=m(e.r,0,y0),B=m(e.l,e.L,y0),C=m(e.l,e.L,P.h),D=m(e.r,0,P.h);g.q(A,B,C,D);const t=(p,k,u)=>g.v({position:[p[0]-e.nx*k,P.base+P.h,p[1]-e.nz*k],normal:[0,1,0],uv:[u,k],aF:[7,P.seed,1,1],aG:GG,...extra});g.q(t(e.l,0,0),t(e.r,0,e.L),t(e.r,.22,e.L),t(e.l,.22,0));}}
 export function triangulate(rings){const c=rings.map(r=>r.map(q=>new THREE.Vector2(q[0],q[1])));if(THREE.ShapeUtils.isClockWise(c[0]))c[0].reverse();for(let i=1;i<c.length;i++)if(!THREE.ShapeUtils.isClockWise(c[i]))c[i].reverse();const f=THREE.ShapeUtils.triangulateShape(c[0],c.slice(1));return{pts:c.flat(),f};}
 export function emitCap(g,rings,y,F,GG,up,extra){const t=triangulate(rings);const b=t.pts.map(q=>g.v({position:[q.x,y,q.y],normal:[0,up?1:-1,0],uv:[q.x,q.y],aF:F,aG:GG,...extra}));for(const f of t.f){if(up)g.i.push(b[f[0]],b[f[2]],b[f[1]]);else g.i.push(b[f[0]],b[f[1]],b[f[2]]);}}

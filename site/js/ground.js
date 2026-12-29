@@ -7,10 +7,11 @@ export async function buildGround(scene){
  const [cl,ga,gb]=await Promise.all([tex('data/class.png',{rep:false,mip:true,aniso:4}),texArray(gn.map(n=>`tex/${n}_d.webp`),1024,true),texArray(gn.map(n=>`tex/${n}_n.webp`),1024,false)]);
  const c=document.createElement('canvas');c.width=c.height=SCN;ground.sg=c.getContext('2d');ground.sg.fillStyle='#000';ground.sg.fillRect(0,0,SCN,SCN);ground.scar=new THREE.CanvasTexture(c);ground.scar.flipY=false;ground.scar.colorSpace=THREE.NoColorSpace;ground.scar.generateMipmaps=false;ground.scar.minFilter=THREE.LinearFilter;
  const U={uCl:{value:cl},uGA:{value:ga},uGN:{value:gb},uScar:{value:ground.scar}};
- const F=`uniform sampler2D uCl,uScar;uniform sampler2DArray uGA,uGN;varying float vK;
+ const F=`uniform vec4 uPa[8],uPb[8];uniform int uPn;uniform sampler2D uCl,uScar;uniform sampler2DArray uGA,uGN;varying float vK;
 vec3 cls3(vec2 p){return (texture2D(uCl,p/1280.+.5).rgb*255.-128.)/28.;}
 float puddle(vec2 p){float a=fbm(p*.085+3.)*.72+fbm(p*.45)*.28;return smoothstep(.545,.6,a);}`;
  const BODY=`
+for(int i=0;i<uPn;i++){vec2 e=vWP.xz-uPa[i].xz;float d=-dot(e,uPb[i].xy),u=dot(e,vec2(uPb[i].y,-uPb[i].x));if(d>.0&&d<uPb[i].z&&u>0.&&u<uPa[i].w&&vWP.y<uPa[i].y)discard;}
 vec2 p=vWP.xz;vec2 ap=abs(p);vec3 cs=max(ap.x,ap.y)<638.?cls3(p):vec3(4.);float aa=max(length(fwidth(p)),.01);
 vec3 alb;float rgh;vec3 nT;float sR=cs.r,sW=cs.g,sP=cs.b;
 vec4 sc=max(ap.x,ap.y)<640.?texture2D(uScar,p/1280.+.5):vec4(0.);
