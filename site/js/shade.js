@@ -32,7 +32,15 @@ C.lights_fragment_begin=lb.slice(0,s0)+`
 #endif
 `+lb.slice(s1);
 C.lights_fragment_maps+=`
-#ifdef CITY
+#ifdef INDOOR
+{
+ vec3 cgN=normalize((vec4(normal,0.)*viewMatrix).xyz);vec3 cgR=reflect(normalize(vWP-uCam),cgN);
+ irradiance=inIrr(vWP,cgN)+dynLight(vWP,cgN);radiance=inRad(vWP,cgR,material.roughness);
+ #ifdef SSR
+ if(uPrevOK>.5&&material.roughness<.4&&length(vWP-uCam)<14.){vec4 r=ssr(vWP,cgR,material.roughness);radiance=mix(radiance,r.rgb,r.a*.85);}
+ #endif
+}
+#elif defined( CITY )
 {
  vec3 cgN=normalize((vec4(normal,0.)*viewMatrix).xyz);
  vec3 cgV=normalize(vWP-uCam);
@@ -52,6 +60,9 @@ C.lights_fragment_maps+=`
   vec4 r=ssr(vWP,cgR,material.roughness);
   radiance=mix(radiance,r.rgb,r.a);
  }
+ #endif
+ #ifdef INP
+ if(cgL.a>.5){irradiance=cgL.rgb*(.8+.24*cgN.y)+dynLight(vWP,cgN);radiance=cgL.rgb*.2;}
  #endif
  #ifdef USE_CLEARCOAT
   clearcoatRadiance*=mix(sv,1.,.55);

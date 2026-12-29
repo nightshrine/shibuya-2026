@@ -79,3 +79,14 @@ dt{font-weight:700;font-family:var(--num)}
 details{font-size:12px;max-width:760px}summary{cursor:pointer;font-weight:600}details p{margin:8px 0}details ul{padding-left:18px}a{color:var(--ice)}
 @media (max-height:760px){#menu .in{justify-content:flex-start;padding-top:3vh;gap:14px}h1{font-size:clamp(52px,8vw,96px)}}
 @media (max-width:1320px){#keys li:not(:first-child) span{display:none}}
+
+/* 建物の中 */
+#act,#elv{position:absolute;left:50%;transform:translateX(-50%);font-weight:600}
+#act{top:62%;font-size:15px}#act kbd,#elv kbd{display:inline-block;font:700 12px/20px var(--num);min-width:22px;padding:0 6px;text-align:center;border:1px solid rgba(255,255,255,.7);border-radius:3px;margin:0 6px 0 0;background:rgba(0,0,0,.45)}#elv kbd+kbd{margin-left:-2px}
+#elv{top:50%;transform:translate(-50%,-50%);width:min(560px,80vw);padding:18px 20px;background:rgba(14,15,20,.9);text-shadow:none}
+#elv h2{font-size:15px;margin-bottom:8px}#elv ol{list-style:none;max-height:46vh;overflow:hidden;position:relative}
+#elv li{display:flex;gap:14px;padding:5px 10px;font-size:14px;line-height:1.5;font-weight:500;opacity:.72}
+#elv li b{flex:0 0 46px;font-family:var(--num);font-size:16px}#elv li span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#elv li.on{background:#fff;color:#111;opacity:1}#elv p{margin-top:12px;font-size:12px;font-weight:500}
+#fade{position:absolute;inset:0;background:#08080b;opacity:0}
+#act[hidden],#elv[hidden]{display:none}
