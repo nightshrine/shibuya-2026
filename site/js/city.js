@@ -82,7 +82,7 @@ if(st==7){
  if(st==11){alb=a*.62;float j=smoothstep(.04,.0,abs(fract(U.x/vF.w)-.5)*vF.w-0.);alb*=1.-.5*j;float s=vn(vec2(U.x*2.5,U.y*.12));alb*=.65+.5*s;}
  if(st==9||st==8||st==10){em=alb*vec3(1.,.75,.5)*.05*uNight*step(.75,h21(floor(vWP.xz*.12)));}
 }else{
- float shop=abs(vG.z);bool front=vG.z>0.;float H=vG.y;
+ float pk=abs(vG.z),shop=mod(pk,512.)*.01,o0=mod(floor(pk/512.),128.)/12.-2.,o1=floor(pk/65536.)/12.-2.;bool front=vG.z>0.;float H=vG.y;
  float v=U.y,u=U.x;float topD=H-v;
  // 壁の素材
  float ly=st==2?(sd.y<.42?2.:sd.y<.7?0.:sd.y<.85?3.:1.):st==3?(sd.y<.5?3.:sd.y<.75?5.:2.):st==1?(sd.y<.5?0.:1.):0.;
@@ -97,14 +97,15 @@ if(st==7){
  if(st==0){wx0=.02;wx1=.98;wy0=.2;wy1=.985;inset=.05;kind=1.;gmet=.42+.25*sd.x;gt=mix(vec3(.2,.27,.32),vec3(.3,.33,.33),sd.y);if(sd.z>.7)gt=vec3(.32,.27,.22);}
  else if(st==1){wx0=.012;wx1=.988;wy0=.32;wy1=.84;inset=.13;kind=1.;gmet=.1;}
  else if(st==3){wx0=.1;wx1=.9;wy0=.04;wy1=.8;inset=.95;kind=0.;}
- else if(st==4){wx0=.015;wx1=.985;wy0=.09;wy1=.95;inset=.08;kind=2.;gmet=.06;}
+ else if(st==4){wx0=.02;wx1=.98;wy0=.42/fh;wy1=min(.94,2.86/fh);inset=.1;kind=2.;gmet=.06;}
  else if(st==5){wx0=.015;wx1=.985;wy0=.07;wy1=.99;inset=.06;kind=1.;gmet=.5;gt=mix(vec3(.24,.32,.36),vec3(.36,.36,.38),sd.x);}
  else if(st==6){wx0=.02;wx1=.98;wy0=.1;wy1=.97;inset=.06;kind=1.;gmet=.45;gt=vec3(.22,.3,.32);}
  else {wx0=mix(.14,.3,sd.x);wx1=1.-wx0;wy0=.3;wy1=.76;}
- bool isShop=v<shop;float V=isShop?v:v-shop;float FH=isShop?shop:fh;vec2 cell=vec2(floor(u/bw),isShop?-1.:floor(V/fh));vec2 cp=vec2(u-cell.x*bw,isShop?v:V-cell.y*fh);
- if(isShop){if(front){wx0=.03;wx1=.97;wy0=.06;wy1=.74;inset=.25;kind=2.;}else{wx0=.35;wx1=.65;wy0=.35;wy1=.6;kind=0.;inset=.12;}}
+ float vs=v-(shop>0.?mix(o0,o1,clamp((floor(u/bw)+.5)*bw/max(vG.x,.1),0.,1.)):0.);bool isShop=vs<shop;float V=isShop?vs:v-shop;float FH=isShop?shop:fh;vec2 cell=vec2(floor(u/bw),isShop?-1.:floor(V/fh));vec2 cp=vec2(u-cell.x*bw,isShop?vs:V-cell.y*fh);
+ float dUn=floor(cell.x*.5),dH=h21(vec2(dUn,seed*43.+2.)),dW=h21(vec2(cell.x,seed*29.+7.));bool dor=isShop&&front&&abs(mod(cell.x,2.)-step(.5,dH))<.5;float gTop=0.;
+ if(isShop){if(front){wx0=.03;wx1=.97;gTop=min(2.62,shop*.75);wy0=(dor?.02:dW<.28?.78:dW<.55?.34:.09)/shop;wy1=gTop/shop;inset=dor?.42:.2;kind=2.;}else{wx0=.35;wx1=.65;wy0=.35;wy1=.6;kind=0.;inset=.12;}}
  bool body=topD>1.05;
- float cw=u/bw,ch=isShop?v/shop:V/fh;
+ float cw=u/bw,ch=isShop?vs/max(shop,.1):V/fh;if(!isShop&&V<0.)body=false;
  float mk=pulse(cw,wx0,wx1,pw.x/bw)*pulse(ch,wy0,wy1,pw.y/FH);if(!body)mk=0.;
  float cellR=h21(cell+seed*77.);bool blind=(st==2&&cellR>.86);if(blind)mk=0.;
  float shut=isShop&&front?step(.86,h21(vec2(cell.x,seed*31.))):0.;
@@ -121,10 +122,14 @@ if(st==7){
    if(!ins)g=clamp(g,lo,hi);
    // サッシ
    vec2 e=min(g-lo,hi-g);float fr=st==0||st==5||st==6?.045:.055;float sash=1.-smoothstep(fr-pw.x*.5,fr+pw.x*.5,min(e.x,e.y));
-   if(st==2||st==3||(isShop&&bw>3.))sash=max(sash,1.-smoothstep(.03,.03+pw.x,abs(g.x-bw*.5)));
+   if(st==2||st==3||(isShop&&bw>3.&&!dor)||(st==4&&!isShop))sash=max(sash,1.-smoothstep(.022,.022+pw.x,abs(g.x-bw*.5)));
+   if(st==4&&!isShop)sash=max(sash,1.-smoothstep(.02,.02+pw.y,abs(g.y-1.05)));
+   float dx=abs(g.x-bw*.5),dw=min(.92,bw*.42);
+   if(isShop&&front){float tr=dor?.075:.02;if(dor||dH>.4)sash=max(sash,1.-smoothstep(tr,tr+pw.y,abs(g.y-2.14)));
+    if(dor&&g.y<2.14){float lf=min(dx,abs(dx-dw));sash=max(sash,1.-smoothstep(.026,.026+pw.x,lf));sash=max(sash,step(dx,dw)*(1.-smoothstep(.1,.1+pw.y,g.y)));}}
    if(st==1)sash=max(sash,pulse(u/1.4,.0,.045,pw.x/1.4));
    sash*=nearK*.9+.1*(1.-nearK);
-   vec3 rz=vec3(bw,FH,isShop?7.:st==3?5.:6.5);float lit;vec3 rp=vec3(clamp(g.x,.01,bw-.01),clamp(g.y,.01,FH-.01),-.001);
+   vec3 rz=vec3(bw,kind>1.5?min(FH,2.95):FH,isShop?7.:st==3?5.:6.5);float lit;vec3 rp=vec3(clamp(g.x,.01,bw-.01),clamp(g.y,.01,rz.y-.01),-.001);
    vec2 rc=cell;if(st==0||st==1||st==5){ // オフィスは 3 スパンで 1 部屋
      float m=mod(cell.x,3.);rc.x=floor(cell.x/3.);rz.x=bw*3.;rp.x+=m*bw;}
    else if(kind>1.5){float m=mod(cell.x,2.);rc.x=floor(cell.x/2.);rz.x=bw*2.;rp.x+=m*bw;}
@@ -138,8 +143,8 @@ if(st==7){
    if(shut>.5){float sl=.5+.5*sin(v*52.);alb=mix(vec3(.42,.43,.44),vec3(.3,.36,.4),sd.x)*(.7+.3*sl*nearK);em=vec3(0.);rgh=.55;met=.3;nT=vec3(0.,cos(v*52.)*.35*nearK,1.);}
    // 日除け・結露の汚れ
    if(isShop&&front&&shut<.5){ // ガラスの貼り紙・取っ手・衝突防止の帯
-    float hd=bw>3.?1.-smoothstep(.012,.012+pw.x,abs(abs(g.x-bw*.5)-.09)):0.;hd*=step(.8,g.y)*step(g.y,1.45);alb=mix(alb,vec3(.7),hd*mk);met=mix(met,1.,hd);rgh=mix(rgh,.25,hd);em*=1.-hd;
-    float kk=floor(g.x/(bw*.5));vec3 po=h32(vec2(cell.x*2.+kk,seed*61.));vec2 pq=vec2(g.x-bw*(.5*kk+.12+.2*po.y),g.y-1.05-.25*po.z);if(po.x>.62&&pq.x>0.&&pq.y>0.&&pq.x<.42&&pq.y<.59){vec2 z=pq/vec2(.42,.59);vec3 b=mix(vec3(.85,.83,.78),h32(po.yz*19.),.7);float ln=step(.5,fract(z.y*9.))*step(.1,z.x)*step(z.x,.55+.35*h21(vec2(floor(z.y*9.),po.x)));vec3 pc=z.y<.42?mix(vec3(.88,.86,.82),vec3(.15),ln*.7):b*(.5+.7*vn(z*5.+po.xy*9.));alb=mix(alb,pc,mk);em*=1.-mk;em+=pc*.1*uNight*mk;met=0.;rgh=.6;}
+    float hd=dor?1.-smoothstep(.014,.014+pw.x,abs(dx-.075)):0.;hd*=step(.86,g.y)*step(g.y,1.32);float stk=dor?smoothstep(.062,.055,length(vec2(dx-.3,g.y-1.42))):0.;alb=mix(alb,mix(vec3(.75,.05,.05),vec3(.9),step(length(vec2(dx-.3,g.y-1.42)),.04)),stk);em*=1.-.8*stk;met*=1.-stk;alb=mix(alb,vec3(.7),hd*mk);met=mix(met,1.,hd);rgh=mix(rgh,.25,hd);em*=1.-hd;
+    float kk=floor(g.x/(bw*.5));vec3 po=h32(vec2(cell.x*2.+kk,seed*61.));vec2 pq=vec2(g.x-bw*(.5*kk+.12+.2*po.y),g.y-1.05-.25*po.z);if(!dor&&po.x>.62&&pq.x>0.&&pq.y>0.&&pq.x<.42&&pq.y<.59){vec2 z=pq/vec2(.42,.59);vec3 b=mix(vec3(.85,.83,.78),h32(po.yz*19.),.7);float ln=step(.5,fract(z.y*9.))*step(.1,z.x)*step(z.x,.55+.35*h21(vec2(floor(z.y*9.),po.x)));vec3 pc=z.y<.42?mix(vec3(.88,.86,.82),vec3(.15),ln*.7):b*(.5+.7*vn(z*5.+po.xy*9.));alb=mix(alb,pc,mk);em*=1.-mk;em+=pc*.1*uNight*mk;met=0.;rgh=.6;}
     float bd=pulse(g.y,1.12,1.17,pw.y)*step(.3,fract(g.x/.14));em=mix(em,em*.75+.05,bd*step(.5,sd.y)*nearK);}
   }
  }else if(st==0||st==5||st==6){alb=mix(gt*.55,vec3(.24,.25,.26),.5);rgh=.35;met=.4;nT=vec3(0.,0.,1.);}
@@ -157,8 +162,9 @@ if(st==7){
  // 階の見切り
  if((st==2||st==1)&&!isShop){float b=pulse(ch,.0,.05,pw.y/fh);alb*=1.-.28*b;}
  if(isShop&&front){ // 店の幕板
-  float b=smoothstep(.76,.77,ch)*step(ch,.985);vec3 bc=h32(vec2(floor(u/bw/2.),seed*11.));bc=mix(vec3(.75),bc,.6);alb=mix(alb,bc*.4,b);}
- if(!body){alb=mix(pal,vec3(.4),.4)*(.6+.4*lum);em=vec3(0.);}
+  float b=smoothstep(wy1+.012,wy1+.02,ch)*step(ch,.985);vec3 bc=h32(vec2(floor(u/bw/2.),seed*11.));bc=mix(vec3(.75),bc,.6);alb=mix(alb,bc*.4,b);}
+ if(!body&&topD<1.05){alb=mix(pal,vec3(.4),.4)*(.6+.4*lum);em=vec3(0.);}
+ if(isShop&&vs<0.)alb=mix(alb,vec3(.2,.2,.205)*(.6+.5*lum),.75);
  alb*=mix(1.,.72,uWet*(1.-gl)*.6);rgh=mix(rgh,rgh*.72,uWet*(1.-gl)*.6);
  // 街路の下の方ほど暗い
 }
@@ -185,12 +191,17 @@ vD=aD;
 export function styleOf(P){const B=P.b,u=B.usage,r=h1(B.id,7.7),A=P.A,H=P.h;let s;
  if(B.k)s=B.k;else if(u===401||u===421)s=H>55?0:r<.34?0:r<.68?1:2;else if(u===402||u===404||u===461)s=H>90?0:r<.4?4:r<.7?2:1;else if(u===403)s=H>90?0:2;else if(u===412)s=H>80?(r<.5?3:0):3;else if(u===411)s=2;else if(u===413||u===414||u===415)s=r<.45?2:r<.75?3:r<.88?1:4;else s=r<.5?1:2;
  return s;}
-export function setupPart(P){const B=P.b;const s=P.style=styleOf(P);let fh=s===3?3.05:s===2?(B.usage===411?2.9:3.4):s===4?4.4:4.0;P.par=P.A>26&&P.h>5?.9:0;
- const shop=(B.usage===411||P.h<5)?0:P.lift?0:Math.min(P.h*.5,P.h>30?5.2:4.1);P.shop=shop;const n=Math.max(1,Math.round((P.h-shop-1.05)/fh));P.fh=(P.h-shop-1.0)/n;P.nf=n;P.bay=s===0||s===5||s===6?1.5:s===1?2.8:s===3?3.4:s===4?3.2:(B.usage===411?2.6:2.4);P.seed=h1(B.id,1.9);
+export function setupPart(P){const B=P.b;const s=P.style=styleOf(P);let fh=s===3?3.0:s===2?(B.usage===411?2.9:3.4):s===4?3.9:3.8;P.par=P.A>26&&P.h>5?.9:0;const ff=B.st>0&&!B.k?(B.h-.9)/B.st:0;const real=ff>2.4&&ff<6.6;if(real)fh=Math.min(ff,5.4);
+ const shop=(B.usage===411||P.h<5)?0:P.lift?0:real&&B.st===1?Math.min(P.h*.72,4.4):Math.min(P.h*.55,real?clamp(ff*1.1,3.3,4.4):P.h>30?4.3:3.7);P.shop=shop;const n=Math.max(1,Math.round((P.h-shop-1.05)/fh));P.fh=(P.h-shop-1.0)/n;P.nf=n;P.bay=s===0||s===5||s===6?1.5:s===1?2.8:s===3?3.4:s===4?3.2:(B.usage===411?2.6:2.4);P.seed=h1(B.id,1.9);
  // 辺
  P.edges=[];for(let ri=0;ri<P.rings.length;ri++){const r=P.rings[ri];const ccw=area2(r)>0;const out=(ri===0)===ccw;for(let i=0;i<r.length;i++){const a=r[i],b=r[(i+1)%r.length];const dx=b[0]-a[0],dz=b[1]-a[1];const L=Math.hypot(dx,dz);if(L<.05)continue;const nx=(out?dz:-dz)/L,nz=(out?-dx:dx)/L;const l=out?b:a,rr=out?a:b;const mx=(a[0]+b[0])/2,mz=(a[1]+b[1])/2;let fr=0;for(const k of[1.5,3.5,6]){const c=cls(mx+nx*k,mz+nz*k);if(c===1||c===2||c===3){fr=1;break;}}P.edges.push({l,r:rr,nx,nz,L,fr});}}}
 export function wallAttrs(P,e){const bays=Math.max(1,Math.round(e.L/P.bay));return{bw:e.L/bays,bays};}
-export function emitWall(g,P,e,extra){const{bw}=wallAttrs(P,e);const F=[P.style,P.seed,P.fh,bw],GG=[e.L,P.h,e.fr&&P.shop?P.shop:-P.shop,P.id];const n=[e.nx,0,e.nz];const dn=P.lift?0:3;const mk=(p,u,y)=>g.v({position:[p[0],P.base+y,p[1]],normal:n,uv:[u,y],aF:F,aG:GG,...extra});const a=mk(e.l,0,-dn),b=mk(e.r,e.L,-dn),c=mk(e.r,e.L,P.h),d=mk(e.l,0,P.h);g.q(a,b,c,d);
+// 坂の街: 店先は柱間ごとに、前の地面の高さへ合わせる
+const goff=(P,e)=>{if(e.go)return e.go;const f=t=>{const h=heightAt(e.l[0]+(e.r[0]-e.l[0])*t+e.nx*.5,e.l[1]+(e.r[1]-e.l[1])*t+e.nz*.5)-P.base;return clamp(Math.round((h+2)*12),0,127);};return e.go=P.shop?[f(0),f(1)]:[24,24];};
+export function offAt(P,e,u){const{bw}=wallAttrs(P,e),[a,b]=goff(P,e);const t=clamp((Math.floor(u/bw)+.5)*bw/e.L,0,1);return(a+(b-a)*t)/12-2;}
+export function packG(P,e){const[a,b]=goff(P,e);const k=Math.round(P.shop*100)+a*512+b*65536;return[e.L,P.h,P.shop&&e.fr?k:-k,P.id];}
+export const glassTop=P=>Math.min(2.62,P.shop*.75);
+export function emitWall(g,P,e,extra){const{bw}=wallAttrs(P,e);const F=[P.style,P.seed,P.fh,bw],GG=packG(P,e);const n=[e.nx,0,e.nz];const dn=P.lift?0:3;const mk=(p,u,y)=>g.v({position:[p[0],P.base+y,p[1]],normal:n,uv:[u,y],aF:F,aG:GG,...extra});const a=mk(e.l,0,-dn),b=mk(e.r,e.L,-dn),c=mk(e.r,e.L,P.h),d=mk(e.l,0,P.h);g.q(a,b,c,d);
  if(P.par){const m=(p,u,y)=>g.v({position:[p[0]-e.nx*.22,P.base+y,p[1]-e.nz*.22],normal:[-e.nx,0,-e.nz],uv:[u,y],aF:[7,P.seed,1,1],aG:GG,...extra});const y0=P.h-P.par;const A=m(e.r,0,y0),B=m(e.l,e.L,y0),C=m(e.l,e.L,P.h),D=m(e.r,0,P.h);g.q(A,B,C,D);const t=(p,k,u)=>g.v({position:[p[0]-e.nx*k,P.base+P.h,p[1]-e.nz*k],normal:[0,1,0],uv:[u,k],aF:[7,P.seed,1,1],aG:GG,...extra});g.q(t(e.l,0,0),t(e.r,0,e.L),t(e.r,.22,e.L),t(e.l,.22,0));}}
 export function triangulate(rings){const c=rings.map(r=>r.map(q=>new THREE.Vector2(q[0],q[1])));if(THREE.ShapeUtils.isClockWise(c[0]))c[0].reverse();for(let i=1;i<c.length;i++)if(!THREE.ShapeUtils.isClockWise(c[i]))c[i].reverse();const f=THREE.ShapeUtils.triangulateShape(c[0],c.slice(1));return{pts:c.flat(),f};}
 export function emitCap(g,rings,y,F,GG,up,extra){const t=triangulate(rings);const b=t.pts.map(q=>g.v({position:[q.x,y,q.y],normal:[0,up?1:-1,0],uv:[q.x,q.y],aF:F,aG:GG,...extra}));for(const f of t.f){if(up)g.i.push(b[f[0]],b[f[2]],b[f[1]]);else g.i.push(b[f[0]],b[f[1]],b[f[2]]);}}
