@@ -1,0 +1,14 @@
+// 三人称カメラと揺れ
+import * as THREE from 'three';import {solidAt,heightAt} from './world.js';import {clamp,damp,lerp} from './util.js';
+const V=THREE.Vector3;export const cam={yaw:0,pitch:.08,dist:4.6,want:4.6,shake:0,t:0,o:new V(),d:new V(),fov:66,k:new V(),sp:0,side:.62};
+export const shakeAt=(x,y,z,k)=>{const d=Math.hypot(x-cam.o.x,y-cam.o.y,z-cam.o.z);cam.shake=Math.max(cam.shake,Math.min(1.1,cam.shake*.6+k*clamp(1.15-d/(60+k*180),0,1)));};
+const T=new V(),r=new V(),f=new V();
+export function stepCam(dt,c,p,sp,o={}){cam.t+=dt;cam.sp=damp(cam.sp,sp,5,dt);const cy=Math.cos(cam.yaw),sy=Math.sin(cam.yaw),cp=Math.cos(cam.pitch),spi=Math.sin(cam.pitch);f.set(sy*cp,-spi,cy*cp);r.set(-cy,0,sy);cam.d.copy(f);
+ cam.h=damp(cam.h??1.62,o.h||1.62,6,dt);T.set(p.x,p.y+cam.h,p.z);const want=cam.want+Math.min(7,cam.sp*.035)+(o.add||0);
+ // 横へのずれ → 後ろへの引き
+ let s=cam.side;for(let t=.2;t<=cam.side+.01;t+=.14)if(solidAt(T.x+r.x*(t+.25),T.y,T.z+r.z*(t+.25))){s=Math.max(0,t-.2);break;}cam.s=damp(cam.s??s,s,10,dt);T.addScaledVector(r,cam.s);
+ let D=want;for(let t=.4;t<=want+.3;t+=.3){const x=T.x-f.x*t,y=T.y-f.y*t,z=T.z-f.z*t;if(solidAt(x,y,z)||y<heightAt(x,z)+.25){D=Math.max(.9,t-.45);break;}}cam.dist=D<cam.dist?damp(cam.dist,D,26,dt):damp(cam.dist,D,3.5,dt);
+ cam.o.copy(T).addScaledVector(f,-cam.dist);const g=heightAt(cam.o.x,cam.o.z)+.22;if(cam.o.y<g)cam.o.y=g;
+ cam.shake=Math.max(0,cam.shake-dt*1.25);const k=cam.shake*cam.shake,t=cam.t*21;const n=(a,b)=>Math.sin(t*a+b)*.6+Math.sin(t*a*2.3+b*3)*.4;const rs=Math.min(.5,Math.max(0,cam.sp-50)*.0012);const K=k+rs*rs;
+ c.position.copy(cam.o);c.position.x+=n(1,0)*K*.32;c.position.y+=n(1.13,2)*K*.32;c.position.z+=n(.93,4)*K*.32;T.copy(c.position).add(f);c.up.set(0,1,0);c.lookAt(T);c.rotateZ(n(.8,1)*K*.034+(o.roll||0));c.rotateX(n(1.2,5)*K*.02);c.rotateY(n(1.05,7)*K*.02);
+ const fv=66+Math.min(34,Math.max(0,cam.sp-8)*.2)+(o.fov||0);cam.fov=damp(cam.fov,fv,6,dt);if(Math.abs(c.fov-cam.fov)>.01){c.fov=cam.fov;c.updateProjectionMatrix();}}

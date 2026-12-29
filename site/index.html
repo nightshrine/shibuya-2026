@@ -1,0 +1,42 @@
+<!doctype html>
+<html lang="ja"><head><meta charset="utf-8"><title>SHIBUYA 2040</title>
+<meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex">
+<meta name="description" content="2040 年の渋谷を、超人になって走り、飛び、壊すブラウザゲーム（PC 向け）">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' fill='%23120a12'/%3E%3Cpath d='M5 7h22L16 27zM11 11l5 9 5-9z' fill='%23ff3b30' fill-rule='evenodd'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="css/game.css">
+<script type="importmap">{"imports":{"three":"./vendor/three.module.js"}}</script></head>
+<body class="loading">
+<canvas id="c"></canvas><input id="kb" type="range" aria-label="操作の受け口" tabindex="-1">
+<div id="hud" aria-hidden="true">
+ <div id="flash"></div>
+ <div id="place"><b></b><span></span></div>
+ <div id="score"><div class="yen"><i>被害総額</i><b id="yen">0円</b></div><div class="row"><span><i>倒壊</i><b id="down">0</b>棟</span><span><i>吹き飛ばした人</i><b id="ppl">0</b>人</span></div><div id="threat"><i>警戒度</i><em></em><em></em><em></em><em></em><em></em></div></div>
+ <ol id="feed"></ol>
+ <div id="cross"><i></i></div>
+ <div id="chg"><i></i></div>
+ <div id="map"><canvas width="360" height="360"></canvas></div>
+ <div id="spd"><b>0</b><i>km/h</i><span>高度 <u>0</u> m</span></div>
+ <div id="bars"><div id="sh"><i></i><span>バリア</span></div><div id="nv"><i></i><span>ノヴァ</span></div></div>
+ <ul id="keys"></ul>
+ <div id="hint"></div>
+ <div id="toast"></div>
+</div>
+<main id="menu"><div class="in">
+ <h1><span>SHIBUYA</span><span>2040</span></h1>
+ <p class="lead">夕暮れの渋谷に、超人が降りる。走れば音速、跳べばビルの上、殴ればビルが折れる。</p>
+ <div id="go"><button id="start" disabled>読み込み中</button><div id="bar"><i></i></div><p id="load"></p></div>
+ <div class="cols">
+ <section><h2>動き</h2><dl><dt>W A S D</dt><dd>移動（矢印キーも可）</dd><dt>マウス</dt><dd>向きを変える</dd><dt>Shift</dt><dd>超高速。ビルはそのまま突き破る</dd><dt>Space</dt><dd>長押しでためて大ジャンプ</dd><dt>空中で Space</dt><dd>飛行（押し続けると上昇、Z で下降）</dd><dt>壁へ走る</dt><dd>そのまま壁を駆け上がる</dd></dl></section>
+ <section><h2>攻撃</h2><dl><dt>左クリック</dt><dd>衝撃波パンチ（3 発目は特大）</dd><dt>右クリック</dt><dd>プラズマレーザー。ビルを切れる</dd><dt>Q</dt><dd>念動力でつかむ。もう一度か左クリックで投げる</dd><dt>E</dt><dd>地面叩き。空中なら急降下</dd><dt>F</dt><dd>衝撃クラップ。前方をまとめて吹き飛ばす</dd></dl></section>
+ <section><h2>大技</h2><dl><dt>C</dt><dd>隕石を落とす</dd><dt>R</dt><dd>ブラックホール</dd><dt>G</dt><dd>竜巻</dd><dt>X</dt><dd>ノヴァ（ゲージ 100% で使える）</dd><dt>V</dt><dd>スローモーション</dd></dl></section>
+ <section><h2>街</h2><dl><dt>T</dt><dd>時間帯：夕暮れ・夜・夜の雨・昼</dd><dt>P</dt><dd>街を元どおりにする</dd><dt>M</dt><dd>音の入・切</dd><dt>ホイール</dt><dd>カメラの距離</dd><dt>1</dt><dd>画面表示を隠す</dd></dl></section>
+ </div>
+ <div class="opts"><label>マウスの速さ<input id="sens" type="range" min="0.3" max="2.5" step="0.05" value="1"></label><label>画質<select id="ql"><option value="auto">自動</option><option value="1">高</option><option value="0.75">中</option><option value="0.55">低</option></select></label></div>
+ <details><summary>この作品について・出典</summary>
+ <p>建物の形と高さは国の 3D 都市データの実測値、道路・線路は地図の実測値です。外観の材質、看板、店名、広告、高い建物の一部（建設中・計画中のもの）は 2040 年を想像した創作で、実在の企業・店・人物とは関係ありません。街の人は全員「個人用バリア」を着けていて、吹き飛んでもけがをしません。</p>
+ <ul><li>3D 都市モデル <a href="https://www.mlit.go.jp/plateau/" target="_blank" rel="noopener">Project PLATEAU</a>（渋谷区、国土交通省）を加工して作成。<a href="https://creativecommons.org/licenses/by/4.0/deed.ja" target="_blank" rel="noopener">CC BY 4.0</a></li>
+ <li>道路・歩道・信号・樹木など © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap contributors</a>（ODbL）</li>
+ <li>人物の体と服：MakeHuman（CC0）。動き：CMU Graphics Lab Motion Capture Database（mocap.cs.cmu.edu、NSF EIA-0196217 の助成で作成）</li>
+ <li>質感と空の写真：<a href="https://polyhaven.com" target="_blank" rel="noopener">Poly Haven</a>（CC0）。書体：Google Fonts（SIL Open Font License）。描画：three.js（MIT）</li></ul></details>
+</div></main>
+<script type="module" src="js/main.js"></script></body></html>
