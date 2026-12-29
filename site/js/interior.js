@@ -128,8 +128,10 @@ export function merge(list,slot){let nv=0,ni=0;for(const q of list){nv+=q.T.nv;n
  const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.BufferAttribute(p,3));g.setAttribute('normal',new THREE.BufferAttribute(n,4,true));g.setAttribute('aC',new THREE.BufferAttribute(c,4,true));g.setAttribute('aM',new THREE.BufferAttribute(M,4));g.setAttribute('aU',new THREE.BufferAttribute(u,4));g.setIndex(new THREE.BufferAttribute(ix,1));return g;}
 // ---- 材質
 const RL=`uniform vec4 uRc[${SLOTS}],uRa[${SLOTS}],uRn[${SLOTS}];`;
-export function inMat(names){return std({},{key:'indoor',defines:{INDOOR:1,SSR:1},uniforms:names,vPars:'attribute vec4 aC;attribute vec4 aM;attribute vec4 aU;varying vec3 vCo;varying vec4 vM;varying vec4 vU;flat varying int vSl;',vert:'vCo=aC.rgb*aC.rgb;vM=aM;vU=vec4(aU.xy,fract(aU.z),aU.w);vSl=int(floor(aU.z));',
- fPars:`varying vec3 vCo;varying vec4 vM;varying vec4 vU;flat varying int vSl;uniform sampler2D uNH,uTX;uniform vec4 uNS;${RL}
+export function inMat(names,out,x){return std({},{key:'indoor'+(out||''),defines:out?{SSR:1}:{INDOOR:1,SSR:1},uniforms:names,vPars:'attribute vec4 aC;attribute vec4 aM;attribute vec4 aU;varying vec3 vCo;varying vec4 vM;varying vec4 vU;flat varying int vSl;',vert:'vCo=aC.rgb*aC.rgb;vM=aM;vU=vec4(aU.xy,fract(aU.z),aU.w);vSl=int(floor(aU.z));',
+ fPars:`#define IN_SUN (vSl==23?0.:1.)
+varying vec3 vCo;varying vec4 vM;varying vec4 vU;flat varying int vSl;uniform sampler2D uNH,uTX;uniform vec4 uNS;${RL}
+${x||''}
 float lamp(vec2 q,float ty){if(ty<.5){vec2 g=(fract(q/vec2(2.4,2.))-.5)*vec2(2.4,2.);return smoothstep(.75,.45,abs(g.x))*smoothstep(.3,.12,abs(g.y));}vec2 g=(fract(q/1.7)-.5)*1.7;return smoothstep(.16,.05,length(g))*1.6;}
 vec3 inIrr(vec3 p,vec3 n){vec4 a=uRa[vSl],r=uRn[vSl],l=uRc[vSl];vec2 e=p.xz-a.xz;float d=-dot(e,r.xy),x=dot(e,vec2(r.y,-r.x)),h=clamp((p.y-a.y)/a.w,0.,1.);float k=.66+.34*max(n.y,0.)-.26*max(-n.y,0.);if(l.w>.5){vec2 g=(fract(vec2(x,d)/1.7)-.5)*1.7;float po=smoothstep(1.05,.1,length(g));k*=mix(.62,1.75,po*mix(.35,1.,1.-h));}else k*=mix(.86,1.06,h);
  float ed=smoothstep(0.,.7,min(d,r.w-d));k*=.82+.18*ed;vec3 o=l.rgb*k*vU.w;float dy=r.z*exp(-max(d,0.)*.42)*(.45+.55*max(dot(n,vec3(r.x,0.,r.y)),0.)+.2*max(n.y,0.));return o+mix(vec3(.72,.85,1.),uSunCol*.12,.25)*dy*vU.w;}

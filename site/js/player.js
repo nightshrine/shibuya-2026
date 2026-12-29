@@ -8,11 +8,15 @@ const f=new V(),r=new V(),w=new V(),n=new V(),t1=new V(),t2=new V();
 export function normalAt(x,y,z,R=1){n.set(0,0,0);for(let i=0;i<16;i++){const a=i*.3927;const c=Math.cos(a),s=Math.sin(a);if(solidAt(x+c*R,y,z+s*R)){n.x-=c;n.z-=s;}}const l=n.length();return l>.01?n.divideScalar(l):n.set(0,0,0);}
 const solid2=(x,y,z)=>solidAt(x,y+.55,z)||solidAt(x,y+1.55,z);
 function punchThrough(p,v,sp){const k=Math.min(1,sp/200);const d=t1.copy(v).normalize();const R=3.6+k*3.4;const x=p.x+d.x*1.6,y=p.y+1+d.y*1.6,z=p.z+d.z*1.6;const c=damage(x,y,z,R,{dx:v.x*.22,dy:v.y*.2,dz:v.z*.22,fx:.8});if(!c)return false;shell(x,y,z,R*2.4,.35,[.7,.85,1],1.4,d.clone(),.4);glass(x,y,z,16,16,{dx:v.x*.2,dy:3,dz:v.z*.2});dust(x,y,z,R*.9,4);if(pl.smash<=0){snd.crash(x,y,z,.9);shakeAt(x,y,z,.42);warp(x,y,z,18,.4,.03);pl.smash=.09;if(pl.on.smash)pl.on.smash();}v.multiplyScalar(.965);return true;}
+// 人の速さのとき: 進む向きを少しずつ振って、壁や改札機に沿って抜ける
+const SA=[0,.35,-.35,.7,-.7,1.05,-1.05,1.35,-1.35];
+function slide(p,v,h){for(const e of[.22,0])for(const a of SA){const k=Math.cos(a),q=Math.sin(a),x=(v.x*k-v.z*q)*k,z=(v.x*q+v.z*k)*k,l=Math.hypot(x,z);if(l<.01)return 0;const dx=x/l,dz=z/l,X=p.x+x*h,Z=p.z+z*h;if(solid2(X,p.y,Z)||solid2(X+dx*.34,p.y,Z+dz*.34)||e&&(solid2(X-dz*e,p.y,Z+dx*e)||solid2(X+dz*e,p.y,Z-dx*e)))continue;p.x=X;p.z=Z;if(!e){const q=normalAt(X,p.y+.9,Z,.34);if(!solid2(X+q.x*.02,p.y,Z+q.z*.02)){p.x+=q.x*.02;p.z+=q.z*.02;}}p.y+=v.y*h;if(a){v.x=x;v.z=z;}return Math.abs(a)>1?2:1;}return 0;}
 function move(dt){const p=pl.pos,v=pl.vel;const L=v.length()*dt;const st=Math.max(1,Math.ceil(L/.55));const h=dt/st;let hit=false;const fast=()=>Math.hypot(v.x,v.z)>38&&pl.boost&&!pl.climb||v.length()>62;
  for(let i=0;i<st;i++){const nx=p.x+v.x*h,ny=p.y+v.y*h,nz=p.z+v.z*h;const ly=Math.max(ny,p.y);
   if(solid2(nx+Math.sign(v.x)*.3,ly,nz+Math.sign(v.z)*.3)||solid2(nx,ly,nz)){
    if(v.y<-1&&!solid2(p.x+v.x*h,p.y+.4,p.z+v.z*h)){p.set(nx,ny,nz);continue;}// 上から降りた
    if(fast()){const sp=v.length();if(punchThrough(p,v,sp)){p.set(nx,ny,nz);continue;}}
+   if(!pl.climb&&pl.mode==='ground'&&Math.hypot(v.x,v.z)<15){const k=slide(p,v,h);if(k){hit=hit||k>1;if(k>1)pl.wall.copy(normalAt(nx,p.y+.9,nz,1.1));continue;}}
    hit=true;const q=normalAt(nx,p.y+.9,nz,1.1);if(q.lengthSq()<.1){// 埋まった
     q.copy(v).multiplyScalar(-1);q.y=0;if(q.lengthSq()<.01)q.set(0,0,1);q.normalize();}
    pl.wall.copy(q);const d=v.x*q.x+v.z*q.z;if(d<0){v.x-=q.x*d;v.z-=q.z*d;}const mx=p.x+v.x*h+q.x*.03,mz=p.z+v.z*h+q.z*.03;if(!solid2(mx,p.y,mz)){p.x=mx;p.z=mz;}else for(let k=1;k<9;k++){if(!solid2(p.x+q.x*.25*k,p.y,p.z+q.z*.25*k)){p.x+=q.x*.25*k;p.z+=q.z*.25*k;break;}}
@@ -38,7 +42,7 @@ function stepHuman(dt){const p=pl.pos,v=pl.vel;pl.actT+=dt;pl.stun=Math.max(0,pl
   pl.stp=(pl.stp||0)+hs*dt;if(pl.stp>(run?1.35:.74)){pl.stp=0;snd.step(run?.42:.2);}}
  else{pl.air+=dt;v.y=Math.max(v.y-HU.g*dt,-52);if(mv){v.addScaledVector(w,3*dt);const q=Math.hypot(v.x,v.z),m=Math.max(hs,HU.walk*1.4);if(q>m){v.x*=m/q;v.z*=m/q;}}const vy=-v.y;move(dt);const fl=floorAt(p.x,p.y,p.z,.4);if(p.y<=fl.y&&v.y<=0){p.y=fl.y;v.y=0;pl.mode='ground';pl.part=fl.p;snd.step(.45);if(vy>11){// 高い所から落ちた: 個人用バリアが受け止める
     pl.stun=Math.min(1.3,.3+vy*.025);v.x=v.z=0;shell(p.x,p.y+.9,p.z,1.9,.5,[.5,.85,1],1.4);snd.shield();shakeAt(p.x,p.y,p.z,.22);}}}
- const lim=628;if(Math.max(Math.abs(p.x),Math.abs(p.z))>lim){p.x=clamp(p.x,-lim,lim);p.z=clamp(p.z,-lim,lim);if(pl.on.edge)pl.on.edge();}const gg=heightAt(p.x,p.z)-2;if(p.y<gg&&!W.cur)p.y=gg+2;
+ const lim=628;if(Math.max(Math.abs(p.x),Math.abs(p.z))>lim){p.x=clamp(p.x,-lim,lim);p.z=clamp(p.z,-lim,lim);if(pl.on.edge)pl.on.edge();}const gg=heightAt(p.x,p.z)-2;if(p.y<gg&&!W.cur&&W.sx(p.x,p.y+.5,p.z)!==1)p.y=gg+2;
  pl.sb=false;const h2=pl.sp=Math.hypot(v.x,v.z);const fp=cam.want<.8;const ty=fp?cam.yaw:h2>.25?Math.atan2(v.x,v.z):pl.yaw;const d=Math.atan2(Math.sin(ty-pl.yaw),Math.cos(ty-pl.yaw));pl.yaw+=d*(1-Math.exp(-dt*(fp?30:9)));hero.yaw=pl.yaw;hero.pos.copy(p);hero.tilt=hero.roll=0;}
 export function hop(){if(pl.mode!=='ground'||pl.stun>0)return;pl.vel.y=HU.jump;pl.mode='air';pl.air=0;pl.pos.y+=.03;snd.step(.3);}
 export function stepPlayer(dt,T){if(pl.hu){stepHuman(dt);return;}const p=pl.pos,v=pl.vel;pl.smash-=dt;pl.actT+=dt;pl.landT=Math.max(0,pl.landT-dt);pl.stun=Math.max(0,pl.stun-dt);inp.x=(key.r?1:0)-(key.l?1:0);inp.z=(key.f?1:0)-(key.b?1:0);if(pl.stun>0||pl.lock){inp.x=inp.z=0;}wish();const mv=w.lengthSq()>.01;pl.boost=!!key.shift&&mv;pl.climb=false;
@@ -56,7 +60,7 @@ export function stepPlayer(dt,T){if(pl.hu){stepHuman(dt);return;}const p=pl.pos,
    if(fl.p&&vy>95){damage(p.x,p.y-2,p.z,5.5,{fx:.7});v.y*=.93;shakeAt(p.x,p.y,p.z,.25);snd.crash(p.x,p.y,p.z,.8);dust(p.x,p.y,p.z,6,4);p.y-=.1;}else{p.y=fl.y;pl.part=fl.p;pl.mode='ground';if(pl.dive){pl.dive=false;if(pl.on.slam)pl.on.slam(vy,fl.p);}else landing(vy,fl.p);v.y=0;}}}
  else if(pl.mode==='fly'){f.set(cam.d.x,cam.d.y,cam.d.z);t1.set(0,0,0).addScaledVector(f,inp.z).addScaledVector(r,inp.x);if(t1.lengthSq()>1)t1.normalize();const m2=t1.lengthSq()>.01;const S=pl.boost?235:46;t1.multiplyScalar(S);if(key.up)t1.y+=34;if(key.down)t1.y-=34;const k=pl.boost?1.5:m2?2.4:3.2;v.lerp(t1,1-Math.exp(-k*dt));if(!m2&&!key.up&&!key.down)v.y+=Math.sin(T*1.9)*.02;move(dt);const fl=floorAt(p.x,p.y,p.z,.6);if(p.y<fl.y+.05){const sp=-v.y;p.y=fl.y+.05;if(v.length()<30||cam.pitch>.9){pl.mode='ground';pl.part=fl.p;landing(Math.max(0,sp),fl.p);v.y=0;}else{v.y=Math.max(v.y,0);if(Math.random()<dt*20){ring(p.x,p.z,4,5);snd.step(1);}}}}
  // 端と上限
- const lim=628;const D=Math.max(Math.abs(p.x),Math.abs(p.z));if(D>lim){p.x=clamp(p.x,-lim,lim);p.z=clamp(p.z,-lim,lim);if(pl.on.edge)pl.on.edge();}if(p.y>520){p.y=520;v.y=Math.min(0,v.y);}const gg=heightAt(p.x,p.z)-1;if(p.y<gg-1&&!W.cur)p.y=gg+1;
+ const lim=628;const D=Math.max(Math.abs(p.x),Math.abs(p.z));if(D>lim){p.x=clamp(p.x,-lim,lim);p.z=clamp(p.z,-lim,lim);if(pl.on.edge)pl.on.edge();}if(p.y>520){p.y=520;v.y=Math.min(0,v.y);}const gg=heightAt(p.x,p.z)-1;if(p.y<gg-1&&!W.cur&&W.sx(p.x,p.y+.5,p.z)!==1)p.y=gg+1;
  pl.sp=v.length();
  // 音速の壁
  if(pl.sp>98&&!pl.sb){pl.sb=true;const d=v.clone().normalize();snd.sonic();shell(p.x,p.y+1,p.z,26,.55,[.75,.88,1],2.4,d,.22);warp(p.x,p.y+1,p.z,46,.6,.06);cam.shake=Math.min(1,cam.shake+.55);for(let i=0;i<16;i++){const a=i/16*6.283;t1.set(-d.z,0,d.x).normalize();t2.crossVectors(d,t1);const c=Math.cos(a),s=Math.sin(a);puff(p.x+(t1.x*c+t2.x*s)*2,p.y+1+(t1.y*c+t2.y*s)*2,p.z+(t1.z*c+t2.z*s)*2,{vx:(t1.x*c+t2.x*s)*22,vy:(t1.y*c+t2.y*s)*22,vz:(t1.z*c+t2.z*s)*22,s:1.6,g:5,l:.9,a:.5,c:[.8,.84,.9],d:3,gr:false});}const g=p.y-heightAt(p.x,p.z);if(g<30){blastPeople(p.x,p.y,p.z,30,20);blastProps(p.x,p.y,p.z,20,14);hitCars(p.x,p.y,p.z,14,14);scare(p.x,p.z,120);}if(pl.on.sonic)pl.on.sonic();}if(pl.sp<70)pl.sb=false;
