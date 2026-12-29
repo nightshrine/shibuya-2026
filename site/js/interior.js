@@ -1,6 +1,6 @@
 // 建物の中の形: 什器のひな形・部屋の殻・業種ごとの並べ方。店の中は想像で作ったもの
 import * as THREE from 'three';import {std,G} from './shade.js';import {rng,clamp,lerp} from './util.js';
-export const SLOTS=24;
+export const SLOTS=26;
 G.uRc={value:Array.from({length:SLOTS},()=>new THREE.Vector4())};// 明かりの色, 種類
 G.uRa={value:Array.from({length:SLOTS},()=>new THREE.Vector4())};// 原点 x,床 y,原点 z,天井高
 G.uRn={value:Array.from({length:SLOTS},()=>new THREE.Vector4())};// 外向き x,z, 窓明かり, 奥行き
@@ -129,7 +129,7 @@ export function merge(list,slot){let nv=0,ni=0;for(const q of list){nv+=q.T.nv;n
 // ---- 材質
 const RL=`uniform vec4 uRc[${SLOTS}],uRa[${SLOTS}],uRn[${SLOTS}];`;
 export function inMat(names,out,x){return std({},{key:'indoor'+(out||''),defines:out?{SSR:1}:{INDOOR:1,SSR:1},uniforms:names,vPars:'attribute vec4 aC;attribute vec4 aM;attribute vec4 aU;varying vec3 vCo;varying vec4 vM;varying vec4 vU;flat varying int vSl;',vert:'vCo=aC.rgb*aC.rgb;vM=aM;vU=vec4(aU.xy,fract(aU.z),aU.w);vSl=int(floor(aU.z));',
- fPars:`#define IN_SUN (vSl==23?0.:1.)
+ fPars:`#define IN_SUN (vSl>=23?0.:1.)
 varying vec3 vCo;varying vec4 vM;varying vec4 vU;flat varying int vSl;uniform sampler2D uNH,uTX;uniform vec4 uNS;${RL}
 ${x||''}
 float lamp(vec2 q,float ty){if(ty<.5){vec2 g=(fract(q/vec2(2.4,2.))-.5)*vec2(2.4,2.);return smoothstep(.75,.45,abs(g.x))*smoothstep(.3,.12,abs(g.y));}vec2 g=(fract(q/1.7)-.5)*1.7;return smoothstep(.16,.05,length(g))*1.6;}

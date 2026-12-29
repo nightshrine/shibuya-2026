@@ -1,6 +1,6 @@
 // OpenStreetMap の店・会社を、建物と階に割り当てる
 import fs from 'fs';import zlib from 'zlib';import {toX,toZ,area2} from './geo.mjs';import {createCanvas,GlobalFonts} from '@napi-rs/canvas';
-const S='./work/';const city=JSON.parse(zlib.gunzipSync(fs.readFileSync(S+'game/site/data/city.json.gz')));const ids=JSON.parse(fs.readFileSync(S+'work/ids.json'));const fac=JSON.parse(fs.readFileSync(S+'work/facade.json'));const E=JSON.parse(fs.readFileSync(S+'research/poi.json')).elements;
+const S='./';const city=JSON.parse(zlib.gunzipSync(fs.readFileSync(S+'game/site/data/city.json.gz')));const ids=JSON.parse(fs.readFileSync(S+'work/ids2.json'));const fac=JSON.parse(fs.readFileSync(S+'work/facade.json'));const E=JSON.parse(fs.readFileSync(S+'research/poi.json')).elements;
 if(ids.length!==city.b.length)throw 1;
 const un=r=>{const o=[];for(let i=0;i<r.length;i+=2)o.push([r[i]/100,r[i+1]/100]);return o;};
 const inP=(p,x,z)=>{let c=false;for(let i=0,j=p.length-1;i<p.length;j=i++){const a=p[i],b=p[j];if((a[1]>z)!==(b[1]>z)&&x<(b[0]-a[0])*(z-a[1])/(b[1]-a[1])+a[0])c=!c;}return c;};
@@ -21,12 +21,14 @@ const clean=s=>{s=s.normalize('NFKC').replace(/[\s　]+/g,' ').trim();s=s.replac
 const floor=t=>{const f=t['addr:floor']||t['addr:level'];if(f){const m=/^(B)?(\d+)/i.exec(f.trim());if(m)return m[1]?-+m[2]:+m[2];}const l=t.level;if(l!=null){const m=/^-?\d+/.exec(l);if(m){const v=+m[0];return v<0?v:v+1;}}return null;};
 let skip=0,far=0;const seen=new Set();
 for(const e of E){const t=e.tags;if(!t.name)continue;let c=null;if(t.shop&&t.shop!=='vacant'&&t.shop!=='money_lender'&&t.shop!=='bookmaker')c=shopCat[t.shop];else if(t.amenity)c=amen[t.amenity];else if(t.office&&offOK.has(t.office))c='off';if(!c||NG.test(t.name)){skip++;continue;}
- if(t.building&&(t.shop==='mall'||t.shop==='department_store'))continue;const la=e.lat??e.center?.lat,lo=e.lon??e.center?.lon;const x=toX(lo),z=toZ(la);if(Math.max(Math.abs(x),Math.abs(z))>630)continue;const n=clean(t.name);if(n.length<1||[...n].length>26){skip++;continue;}const b=find(x,z,9);if(!b){far++;continue;}const f=floor(t);const key=b.i+n;if(seen.has(key))continue;seen.add(key);b.t.push({n,c,f,x,z,sh:t.shop});}
+ if(t.building&&(t.shop==='mall'||t.shop==='department_store'))continue;const la=e.lat??e.center?.lat,lo=e.lon??e.center?.lon;const x=toX(lo),z=toZ(la);if(Math.max(Math.abs(x),Math.abs(z))>630)continue;const n=clean(t.name);if(/^三千里薬/.test(n)||n==='ハンズ'&&x<0)continue;/* 閉店 */if(n.length<1||[...n].length>26){skip++;continue;}const b=find(x,z,9);if(!b){far++;continue;}const f=floor(t);const key=b.i+n;if(seen.has(key))continue;seen.add(key);b.t.push({n,c,f,x,z,sh:t.shop});}
 // ---- 建物名 (目印になるもの、商業・業務の建物だけ)
 const resid=/マンション|ハイツ|コーポ|レジデンス|ハウス|プラウド|メゾン|パーク(コート|アクシス|ホームズ)|シャト|ヴィラ|Villa|住宅|寮|アパート|フラット|松濤|セザール|コート|ライオンズ|リージェンシー|ホテル|HOTEL$|Hotel|児童|保育|老人|郵便|学校|会館|神社|寺|不動|交番|警察|消防|署|役所|公園地|医院|眼科|研究所|大学|研修|組合|デッキ|駅|号館|コア$|薬局/;
 const LM={'渋谷Parco':'渋谷PARCO','渋谷 PARCO':'渋谷PARCO','渋谷パルコ':'渋谷PARCO','Q-FRONT':'QFRONT','Shibuya 109':'SHIBUYA 109','渋谷ヒカリエ':'渋谷ヒカリエ','マークシティ':'SHIBUYA MARK CITY','セルリアンタワー東急ホテル':'CERULEAN TOWER','渋谷ストリーム':'SHIBUYA STREAM'};
 let nb=0;for(const e of E){const t=e.tags;if(!t.building||!t.name)continue;const la=e.center?.lat??e.lat,lo=e.center?.lon??e.lon;const x=toX(lo),z=toZ(la);if(Math.max(Math.abs(x),Math.abs(z))>620)continue;const b=find(x,z,3);if(!b||b.k)continue;const nm=clean(t.name);if((resid.test(t.name)&&!/セルリアン|インディゴ|エクセル|R-25/.test(t.name))||NG.test(t.name))continue;if(/^[一-龥々]{2,4}(第?\d*)?(ビル|ビルディング)$/.test(nm)&&!/渋谷|宮益|道玄|神南|宇田川/.test(nm))continue;if([...nm].length>18||nm==='渋谷'||nm==='東急'||nm.length<2)continue;if(b.bn&&b.bnA>=1)continue;b.bn=LM[nm]||nm;b.bnA=1;nb++;}
 for(const b of B)if(b.n){if(LM[b.n])b.bn=LM[b.n];}
+for(const b of B)if(String(ids[b.i]).startsWith('now:'))b.bn=b.n;
+if(B[384].bn==='西武')B[384].bn='渋谷ロフト';else throw '西武の番号が変わった';B[222].bn=null;
 // ---- 階を決める
 const r01=(a,b)=>{const s=Math.sin(a*127.1+b*311.7)*43758.5453;return s-Math.floor(s);};
 const G1={conv:9,fast:8,cafe:6,bank:7,cloth:6,media:4,serv:3,food:4,bar:1,play:2,off:-3};let out={},tot=0,flo={};

@@ -5,12 +5,16 @@ export const ATTR={position:3,normal:3,uv:2,aF:4,aG:4};
 export const city={mats:{},tiles:[]};
 // 1 棟ごとの色と型 (国土交通省 PLATEAU の外壁写真から読み取った値)。1 行目 = 壁の色と窓の少なさ、2 行目 = 屋根の色と有無
 // 目印の建物: [型, 窓の少なさ, 壁の色]
-const LMK={QFRONT:[0,0],'SHIBUYA 109':[2,.96,[214,216,218]],'MAGNET SHIBUYA':[4,.9,[150,152,156]],'渋谷ヒカリエ':[0,0],'渋谷スクランブルスクエア':[0,0],'SHIBUYA STREAM':[0,0],'渋谷フクラス':[0,0],'渋谷PARCO':[4,.75,[176,172,166]],'SHIBUYA MARK CITY':[1,.1,[206,202,194]],'渋谷サクラステージ':[0,0],'CERULEAN TOWER':[2,0,[196,184,166]]};
+// 閉店した建物 (西武渋谷店 A 館・B 館、ハンズ渋谷店): 1 階はシャッター、窓の明かりなし
+export const SHUT=new Set([338,374,222]);
+const LMK={QFRONT:[0,0],'SHIBUYA 109':[2,.96,[214,216,218]],'MAGNET SHIBUYA':[0,0,[26,33,46]],'渋谷ヒカリエ':[0,0],'渋谷スクランブルスクエア':[0,0],'SHIBUYA STREAM':[0,0],'渋谷フクラス':[0,0],'渋谷PARCO':[4,.75,[176,172,166]],'SHIBUYA MARK CITY':[1,.1,[206,202,194]],'渋谷サクラステージ':[0,0],'CERULEAN TOWER':[2,0,[196,184,166]],'渋谷アクシュ':[0,0,[150,158,164]],'ホテルインディゴ東京渋谷':[3,0,[120,112,104]],'渋谷クロスタワー':[1,0,[86,76,68]],'Bunkamura':[2,.6,[182,160,140]],'道玄坂二丁目南地区 オフィス棟（建設中）':[0,0,[150,160,170]],'道玄坂二丁目南地区 ホテル棟（建設中）':[3,.1,[168,158,146]]},LMI={887:[1,0,[226,226,224]],256:[2,.1,[196,190,184]]},lmk=B=>LMI[B.id]||LMK[nameOf(B)];
+// MAGNET は南の角だけ濃紺のガラスの塔で、公園通りに沿った低いほうは窓の少ない白い壁
+const lmp=P=>P.b.id===210&&P.h<36?[2,.8,[216,217,218]]:lmk(P.b);
 export const nameOf=B=>B.bn>=0?W.shops.n[B.bn]:'';
-const PW=128;export function buildPal(){const n=W.parts.length,h=Math.ceil(n/PW)*2,d=new Uint8Array(PW*h*4);for(const P of W.parts){const q=P.b.look,i=P.id,a=((i>>7)*2*PW+(i&127))*4,b=a+PW*4;if(!q||P.b.k)continue;const lc=LMK[nameOf(P.b)]?.[2];if(lc)q.w=lc;const m=(q.w[0]+q.w[1]+q.w[2])/3;for(let c=0;c<3;c++){d[a+c]=clamp(m+(q.w[c]*[.965,1,1.05][c]-m)*1.25,0,255);d[b+c]=(q.r||q.w)[c]*[.965,1,1.05][c];}d[a+3]=blankOf(P)*255;d[b+3]=255;}
+const PW=128;export function buildPal(){const n=W.parts.length,h=Math.ceil(n/PW)*2,d=new Uint8Array(PW*h*4);for(const P of W.parts){const lc=lmp(P)?.[2],q=(P.b.look&&{...P.b.look})||(lc?{w:lc,r:[150,150,148],q:[20,0,0,0,0]}:null),i=P.id,a=((i>>7)*2*PW+(i&127))*4,b=a+PW*4;if(!q||P.b.k)continue;if(lc)q.w=lc;const m=(q.w[0]+q.w[1]+q.w[2])/3;for(let c=0;c<3;c++){d[a+c]=clamp(m+(q.w[c]*[.965,1,1.05][c]-m)*1.25,0,255);d[b+c]=(q.r||q.w)[c]*[.965,1,1.05][c];}d[a+3]=blankOf(P)*255;d[b+3]=SHUT.has(P.b.id)?170:255;}
  const t=new THREE.DataTexture(d,PW,h,THREE.RGBAFormat);t.magFilter=t.minFilter=THREE.NearestFilter;t.needsUpdate=true;city.uPal={value:t};}
 // 窓の少ない外壁 (百貨店・商業ビル) の割合
-function blankOf(P){const q=P.b.look;const lm=LMK[nameOf(P.b)];if(lm)return lm[1];if(!q||P.style===3)return 0;const u=P.b.usage,com=u===402||u===404||u===403;const s=clamp((30-q.q[0])/14,0,1);return clamp(s*(com?.85:.35)+(com&&P.A>700&&P.h<60?.3:0),0,.9);}
+function blankOf(P){const q=P.b.look;const lm=lmp(P);if(lm)return lm[1];if(!q||P.style===3)return 0;const u=P.b.usage,com=u===402||u===404||u===403;const s=clamp((30-q.q[0])/14,0,1);return clamp(s*(com?.85:.35)+(com&&P.A>700&&P.h<60?.3:0),0,.9);}
 const FP=`
 varying vec2 vU;flat varying vec4 vF;flat varying vec4 vG;varying vec3 vNW;
 uniform sampler2DArray uWA,uWN;uniform sampler2D uPal;
@@ -51,9 +55,10 @@ vec3 shopIn(vec2 cell,vec3 p,vec3 sz,vec3 d,vec3 id,float t,vec3 h,vec3 tm,float
   else if(i==1){float fx=(fract(f.x/1.9+a.y)-.5)*1.9;if(abs(fx)<.34&&f.y<1.5){float an=vn(f.xy*6.+uTime*.7);c=f.y<.75?vec3(.05,.05,.06):mix(vec3(.2,.6,1.),vec3(1.,.3,.7),a.z)*(.5+1.6*an);}}
   {float k=floor(f.x/1.5+a.x+fi*.4);vec3 rr=h32(vec2(k,sid+fi*13.+20.));if(rr.x>.58&&!(T>.5&&T<1.5&&i==0)){vec2 q=vec2((fract(f.x/1.5+a.x+fi*.4)-.5)*1.5+(rr.y-.5)*.7,f.y);vec4 m=man(q,rr);if(m.a>.5)c=m.rgb;}}}
  return c;}
+float gOpen=1.;
 vec3 room(vec2 cell,vec3 p,vec3 sz,vec3 d,float seed,float kind,float fp,out float lit){
  vec3 r=h32(cell+seed*91.7);vec3 r2=h32(cell.yx*1.7+seed*37.1+3.);
- float on=kind>1.5?.9:kind>.5?.56:.42;lit=step(r.x,on*uLit);
+ float on=kind>1.5?.9:kind>.5?.56:.42;lit=step(r.x,on*uLit*gOpen);
  vec3 id=1./(d+vec3(1e-5));vec3 t1=(-p)*id,t2=(sz-p)*id;t1.z=-1e5;t2.z=(-sz.z-p.z)*id.z;vec3 tm=max(t1,t2);
  float t=min(min(tm.x,tm.y),tm.z);vec3 h=p+d*t;
  vec3 lc=tempC(r.y);vec3 wall=mix(vec3(.56,.51,.44),vec3(.4,.43,.47),r.z)*(.65+.5*r2.z);if(kind>1.5)wall=mix(vec3(.42,.38,.33),.12+.6*r2,.28);
@@ -82,7 +87,7 @@ vec3 Vw=normalize(uCam-vWP);vec3 vt=vec3(dot(Vw,T0),dot(Vw,B0),max(dot(Vw,N0),.0
 int code=int(vF.x+.5),st=code&15,nTn=(code>>4)&7;float seed=vF.y,fh=vF.z,bw=vF.w;vec2 U=vU;vec2 pw=fwidth(U);float px=max(pw.x,pw.y);
 float nearK=1.-smoothstep(.05,.35,px);
 vec3 alb=vec3(.5);float rgh=.8,met=0.;vec3 em=vec3(0.);vec3 nT=vec3(0.,0.,1.);cgAO=1.;
-vec3 sd=h32(vec2(seed*713.,seed*91.+3.));int pid=int(vG.w+.5);ivec2 pc=ivec2(pid&127,(pid>>7)*2);vec4 pw0=texelFetch(uPal,pc,0),pw1=texelFetch(uPal,pc+ivec2(0,1),0);bool look=pw1.a>.5;vec3 wallC=pow(pw0.rgb,vec3(2.2))*2.35;
+vec3 sd=h32(vec2(seed*713.,seed*91.+3.));int pid=int(vG.w+.5);ivec2 pc=ivec2(pid&127,(pid>>7)*2);vec4 pw0=texelFetch(uPal,pc,0),pw1=texelFetch(uPal,pc+ivec2(0,1),0);bool look=pw1.a>.5;gOpen=look&&pw1.a<.8?0.:1.;vec3 wallC=pow(pw0.rgb,vec3(2.2))*2.35;
 if(st==7){
  vec3 q=texture(uWA,vec3(vWP.xz*.22,7.)).rgb;vec4 nn=texture(uWN,vec3(vWP.xz*.22,7.));nT=vec3(nn.xy*2.-1.,1.);nT.xy*=.6;
  vec3 tint=sd.x<.3?vec3(.32,.42,.36):sd.x<.75?vec3(.62,.62,.6):vec3(.42,.4,.38);if(look)tint=mix(tint,pow(pw1.rgb,vec3(2.2))*2.1,.8);alb=q*1.7*tint;float g=fbm(vWP.xz*.35+seed*40.);alb*=.55+.8*g;
@@ -224,7 +229,7 @@ vD=aD;
  fPars:(dmg?'varying float vD;uniform float uHot;\n':'')+(room?'flat varying vec4 vK;flat varying vec4 vH;bool rb(vec4 m,float c){if(c<0.||c>95.)return false;float k=m[int(c/24.)];return mod(floor(k/exp2(mod(c,24.))),2.)>.5;}\n':'')+FP,map:MAP,rough:'roughnessFactor=rgh;',metal:'metalnessFactor=met;',normal:'normal=normalize((viewMatrix*vec4(Nw,0.)).xyz);'+(dmg?'if(!gl_FrontFacing){normal=-normal;diffuseColor.rgb=vec3(.22,.21,.2)*(.6+.6*vn(vU*3.));em=vec3(0.);roughnessFactor=.95;metalnessFactor=0.;}':''),emis:'totalEmissiveRadiance=em*uLit;'});m.shadowSide=THREE.FrontSide;if(dmg)m.shadowSide=THREE.DoubleSide;return m;}
 // ---- 建物ごとの見た目を決める
 export function styleOf(P){const B=P.b,u=B.usage,r=h1(B.id,7.7),A=P.A,H=P.h;let s;
- const lm=LMK[nameOf(B)];if(lm)return lm[0];if(B.k)s=B.k;else if(u===401||u===421)s=H>55?0:r<.34?0:r<.68?1:2;else if(u===402||u===404||u===461)s=H>90?0:r<.4?4:r<.7?2:1;else if(u===403)s=H>90?0:2;else if(u===412)s=H>80?(r<.5?3:0):3;else if(u===411)s=2;else if(u===413||u===414||u===415)s=r<.45?2:r<.75?3:r<.88?1:4;else s=r<.5?1:2;
+ const lm=lmp(P);if(lm)return lm[0];if(B.k)s=B.k;else if(u===401||u===421)s=H>55?0:r<.34?0:r<.68?1:2;else if(u===402||u===404||u===461)s=H>90?0:r<.4?4:r<.7?2:1;else if(u===403)s=H>90?0:2;else if(u===412)s=H>80?(r<.5?3:0):3;else if(u===411)s=2;else if(u===413||u===414||u===415)s=r<.45?2:r<.75?3:r<.88?1:4;else s=r<.5?1:2;
  // 写真で分かる型を優先する: 暗くて一様 = ガラス、横縞が強い = 横長窓、縦縞・格子 = 小窓
  const q=B.look;if(q&&!B.k&&s!==3&&u!==411&&H>9){const[sdv,rr,rc,ac,m]=q.q;const w=q.w[1];if(w<112&&H>24)s=0;else if(ac>42&&rr>rc*1.4)s=1;else if(ac>30&&rc>14)s=2;else if(H<=55&&s===0&&w>140)s=r<.5?1:2;}
  return s;}
@@ -243,7 +248,7 @@ const dSeg=(x,z,e)=>{const dx=e.r[0]-e.l[0],dz=e.r[1]-e.l[1];const t=clamp(((x-e
 // 隣の棟や別の棟に隠れていない、道に面した辺
 const open=(P,e)=>{let n=0;for(const t of[.15,.5,.85]){const x=e.l[0]+(e.r[0]-e.l[0])*t+e.nx*.5,z=e.l[1]+(e.r[1]-e.l[1])*t+e.nz*.5;let h=0;for(const p of near(x,z))if(p!==P&&p.base<P.base+2.8&&p.top>P.base+3&&inPart(p,x,z)){h=1;break;}n+=h?0:1;}return n>1;};
 // 店のデータがない辺の業種 (想像)。11 = 閉まった店
-const guess=(P,e,B)=>{const u=B.usage,n=clamp(Math.round(e.L/8),1,4),o=[];const S=u===402||u===404?[1,4,6,2,3,8,0,7,5]:u===401||u===421?[10,6,0,9,3,4]:u===403?[10,4,6]:u===411||u===412||u===413?[10,3,6,0]:[4,1,3,2,7,0,6];const main=e===B.E[0][1];for(let k=0;k<n;k++){const r=h1(B.id,k+e.l[0]*.01,8.8);const c=k===0&&main&&(u===401||u===403||u===411||u===412||u===413||u===421)?10:S[Math.floor(h1(B.id,k+e.l[1]*.01,2.6)*S.length)];o.push({c:e.L/n<7&&!(k===0&&main)&&r<(u===411||u===413||u>413?.45:.16)?11:c,t:null});}return o;};
+const guess=(P,e,B)=>{if(SHUT.has(B.id))return[{c:11},{c:11},{c:11}];const u=B.usage,n=clamp(Math.round(e.L/8),1,4),o=[];const S=u===402||u===404?[1,4,6,2,3,8,0,7,5]:u===401||u===421?[10,6,0,9,3,4]:u===403?[10,4,6]:u===411||u===412||u===413?[10,3,6,0]:[4,1,3,2,7,0,6];const main=e===B.E[0][1];for(let k=0;k<n;k++){const r=h1(B.id,k+e.l[0]*.01,8.8);const c=k===0&&main&&(u===401||u===403||u===411||u===412||u===413||u===421)?10:S[Math.floor(h1(B.id,k+e.l[1]*.01,2.6)*S.length)];o.push({c:e.L/n<7&&!(k===0&&main)&&r<(u===411||u===413||u>413?.45:.16)?11:c,t:null});}return o;};
 export function assignTen(){for(const B of W.bldgs){const E=[];for(const P of B.parts)if(P.shop)for(const e of P.edges)if(e.fr&&e.L>2.2&&open(P,e))E.push([P,e]);E.sort((a,b)=>b[1].L-a[1].L);B.E=E;tenOf(B,E);for(const[P,e]of E)e.us=e.ts?e.ts.map(t=>({c:t.c,t})):guess(P,e,B);}}
 function tenOf(B,E){{const G=B.ten.filter(t=>t.f===1);if(!G.length||!E.length)return;
  for(const[,e]of E){e.ts=null;e.q=[];}

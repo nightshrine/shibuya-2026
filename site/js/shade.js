@@ -162,7 +162,8 @@ export function patch(m,h={}){m.defines={...(m.defines||{}),CITY:1,...(h.defines
    .replace('#include <metalnessmap_fragment>',(h.metal!==undefined?'float metalnessFactor=metalness;'+h.metal:'#include <metalnessmap_fragment>'))
    .replace('#include <normal_fragment_maps>',h.normal!==undefined?h.normal:'#include <normal_fragment_maps>')
    .replace('#include <emissivemap_fragment>',h.emis!==undefined?h.emis:'#include <emissivemap_fragment>');
-  if(h.post)s.fragmentShader=s.fragmentShader.replace('#include <opaque_fragment>',h.post+'\n#include <opaque_fragment>');
+  // 周りの光を写し取るときだけ、強い小さな灯り (クレーンの赤い灯など) を抑える。そのままだと街全体がその色に染まる
+  s.fragmentShader=s.fragmentShader.replace('#include <opaque_fragment>',(h.post||'')+'\nif(uPrevOK<.5){float mx=max(outgoingLight.r,max(outgoingLight.g,outgoingLight.b));outgoingLight*=min(1.,2.5/max(mx,1e-3));}\n#include <opaque_fragment>');
   if(h.mod)h.mod(s);
  };return m;}
 export const std=(p,h)=>patch(new THREE.MeshStandardMaterial(p),h);
