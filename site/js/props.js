@@ -1,5 +1,5 @@
 // 街の小物: 街灯・信号・柵・木・看板・大型ビジョン・屋上設備・自販機
-import * as THREE from 'three';import {W,heightAt,groundY,cls,isB,near,inPart} from './world.js';import {h1,rng,clamp,tex,area2,inPoly} from './util.js';import {std,depthMat,G} from './shade.js';import {Kit,kitMat,Inst,mat4,all} from './kit.js';import {sky} from './sky.js';import {styleOf} from './city.js';
+import * as THREE from 'three';import {W,heightAt,groundY,cls,isB,near,inPart} from './world.js';import {h1,rng,clamp,tex,area2,inPoly} from './util.js';import {std,depthMat,G} from './shade.js';import {Kit,kitMat,Inst,mat4,all} from './kit.js';import {sky} from './sky.js';import {styleOf,offAt,glassTop,wallAttrs} from './city.js';
 const V=THREE.Vector3;export const props={screens:[],sig:[]};
 const STEEL=[.34,.35,.36],DK=[.05,.052,.056],WH=[.75,.75,.73];
 function lampGeo(){const k=new Kit(),m=[.38,.7,0,0];k.cyl(.12,.1,1.1,12,mat4(0,.55,0),DK,[.45,.5,0,0]);k.cyl(.075,.05,7,10,mat4(0,4.5,0),DK,m);k.tube([[0,7.7,0],[0,8.35,.12],[0,8.7,.7],[0,8.78,1.7],[0,8.74,2.5]],.042,8,DK,m,16);k.rbox(.34,.07,1.05,.03,mat4(0,8.72,2.5),DK,m);k.box(.26,.012,.86,mat4(0,8.682,2.5),[1,.86,.68],[.5,0,16,0]);
@@ -46,13 +46,13 @@ function buildSigns(scene,st,sg){
  for(const P of W.parts){const B=P.b,u=B.usage;if(!P.shop)continue;const com=u===402||u===404?1:u===401||u===403?.45:u===461?.0:.22;if(com===0)continue;const D=Math.hypot(P.cx+60,P.cz+60);const dens=com*(D<230?1:D<420?.62:.32);
   for(const e of P.edges){if(!e.fr||e.L<3)continue;const ry=Math.atan2(e.nx,e.nz);const tx=(e.r[0]-e.l[0])/e.L,tz=(e.r[1]-e.l[1])/e.L;
    // 店の横看板
-   const nS=Math.floor(e.L/3.6);for(let k=0;k<nS;k++){if(r()>.35+dens*.6)continue;const u0=(k+.5)*e.L/nS;const w=Math.min(e.L/nS*.86,3.2+.6*r()),h=Math.min(w/4.2,P.shop*.21);const x=e.l[0]+tx*u0+e.nx*.02,z=e.l[1]+tz*u0+e.nz*.02;put(P,x,P.base+P.shop*.87,z,ry,h*4.2,h,.16,'h',Math.floor(r()*80),0,2.1+1.3*r(),[-e.nx*.8,-e.nz*.8]);}
+   const{bw,bays}=wallAttrs(P,e),gt=glassTop(P),nS=bw<2.4?Math.floor(bays/2):bays;for(let k=0;k<nS;k++){if(r()>.35+dens*.6)continue;const u0=(k+.5)*bays/nS*bw;const w=Math.min(e.L/nS*.9,3.2+.6*r()),h=Math.min(w/4.2,(P.shop-gt)*.8,.95);const x=e.l[0]+tx*u0+e.nx*.02,z=e.l[1]+tz*u0+e.nz*.02;put(P,x,P.base+offAt(P,e,u0)+(gt+P.shop)*.5,z,ry,h*4.2,h,.16,'h',Math.floor(r()*80),0,2.1+1.3*r(),[-e.nx*.8,-e.nz*.8]);}
    // 袖看板
-   if(P.h>8&&r()<dens*1.15){const ends=e.L>14&&r()<.6?[0.55,e.L-.55]:[r()<.5?.55:e.L-.55];for(const u0 of ends){let y=P.base+P.shop+.5;const top=P.top-1.4;const w=.85+.35*r();while(y<top){const h=Math.min(w*5.4,top-y);if(h<w*3.8)break;const x=e.l[0]+tx*u0+e.nx*.12,z=e.l[1]+tz*u0+e.nz*.12;
+   if(P.h>8&&r()<dens*1.15){const ends=e.L>14&&r()<.6?[0.55,e.L-.55]:[r()<.5?.55:e.L-.55];for(const u0 of ends){let y=P.base+Math.max(0,offAt(P,e,u0))+P.shop+.5;const top=P.top-1.4;const w=.85+.35*r();while(y<top){const h=Math.min(w*5.4,top-y);if(h<w*3.8)break;const x=e.l[0]+tx*u0+e.nx*.12,z=e.l[1]+tz*u0+e.nz*.12;
       // 箱は +z 方向に張り出す: 幅は奥行き方向
       const R=0;put2(P,x,y+h/2,z,ry,w,h,Math.floor(r()*96),1.7+1.5*r(),e);y+=h+.35;if(r()<.35||y>P.base+34)break;}}}
    // 壁面広告
-   if(P.h>16&&e.L>9&&r()<dens*.42){const w=Math.min(e.L*.62,11),h=w*.75;const y=P.base+P.shop+1.2+h/2+r()*Math.max(0,P.h-P.shop-h-3);if(y+h/2<P.top-1){const u0=e.L/2;put(P,e.l[0]+tx*u0,y,e.l[1]+tz*u0,ry,w,h,.22,'b',Math.floor(r()*16),0,1.25+.6*r(),[-e.nx*.8,-e.nz*.8]);}}
+   if(P.h>16&&e.L>9&&r()<dens*.42){const w=Math.min(e.L*.62,11),h=w*.75;const y=P.base+Math.max(0,offAt(P,e,e.L/2))+P.shop+1.2+h/2+r()*Math.max(0,P.h-P.shop-h-3-Math.max(0,offAt(P,e,e.L/2)));if(y+h/2<P.top-1){const u0=e.L/2;put(P,e.l[0]+tx*u0,y,e.l[1]+tz*u0,ry,w,h,.22,'b',Math.floor(r()*16),0,1.25+.6*r(),[-e.nx*.8,-e.nz*.8]);}}
   }
   // 屋上広告
   if(P.h>14&&P.h<48&&P.A>70&&D<330&&r()<com*.42){let e=null;for(const q of P.edges)if(q.fr&&q.L>7&&(!e||q.L>e.L))e=q;if(e){const w=Math.min(e.L*.8,12),h=w*.75;const ry=Math.atan2(e.nx,e.nz);const mx=(e.l[0]+e.r[0])/2-e.nx*1.2,mz=(e.l[1]+e.r[1])/2-e.nz*1.2;put(P,mx,P.top+h/2+1,mz,ry,w,h,.35,'b',Math.floor(r()*16),0,1.5+.5*r(),[-e.nx*1.5,-e.nz*1.5]);(props.frames=props.frames||[]).push([P,mx,P.top,mz,ry,w,h]);}}}

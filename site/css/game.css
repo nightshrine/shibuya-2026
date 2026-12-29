@@ -50,6 +50,9 @@ i,em{font-style:normal}
 #hint{position:absolute;left:50%;bottom:24%;transform:translateX(-50%);font-size:18px;font-weight:700;white-space:nowrap;transition:opacity .3s;opacity:0}
 #hint kbd{font:700 17px/26px var(--num);padding:2px 9px;border:1.5px solid #fff;border-radius:4px;margin:0 5px;background:rgba(0,0,0,.45)}
 #toast{position:absolute;left:0;right:0;top:21%;text-align:center;font-size:30px;font-weight:800;letter-spacing:.08em;opacity:0;transition:opacity .25s}
+/* ふつうの人のあいだは、超人の表示を隠す */
+.hu #score,.hu #feed,.hu #cross,.hu #chg,.hu #bars,.hu #spd span,.hu #keys li:not(:first-child){display:none}
+.hu #spd b{font-size:34px}.hu #hint{bottom:18%}
 /* 開始・一時停止の画面 */
 #menu{position:fixed;inset:0;overflow:auto;background:linear-gradient(90deg,rgba(8,7,14,.9) 0,rgba(8,7,14,.62) 46%,rgba(8,7,14,.12) 78%);transition:opacity .4s}
 .play #menu{opacity:0;pointer-events:none;visibility:hidden}
@@ -72,4 +75,4 @@ dt{font-weight:700;font-family:var(--num)}
 .opts input{accent-color:var(--red);width:150px}.opts select{font:inherit;color:#fff;background:#221e28;border:1px solid #6b6474;padding:3px 8px}
 details{font-size:12px;max-width:760px}summary{cursor:pointer;font-weight:600}details p{margin:8px 0}details ul{padding-left:18px}a{color:var(--ice)}
 @media (max-height:760px){#menu .in{justify-content:flex-start;padding-top:3vh;gap:14px}h1{font-size:clamp(52px,8vw,96px)}}
-@media (max-width:1240px){#keys li span{display:none}}
+@media (max-width:1320px){#keys li:not(:first-child) span{display:none}}
