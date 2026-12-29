@@ -15,12 +15,11 @@ const F=[
  {n:'駅街区 西棟',x:52,z:166,a:-.38,s:[[40,52,76,3]],u:402,k:5},
  {n:'宮益坂タワー',x:262,z:-66,a:-.2,s:[[56,46,36,4],[44,38,180,7]],u:401,k:5},
  {n:'道玄坂二丁目南',x:-310,z:155,a:-.52,s:[[54,40,30,3],[42,34,155,6]],u:403,k:5},
- {n:'スカイスパイア桜丘',x:42,z:474,a:.1,s:[[64,60,40,10],[52,50,120,12],[42,40,230,11],[30,30,318,8]],u:401,k:6},
- {n:'神南ヴァーティカルフォレスト',x:-374,z:-474,a:-.2,s:[[60,48,30,8],[46,40,150,10],[34,30,248,8]],u:412,k:6},
 ];
 let rm=0;for(const f of F){const zone=rect(f.x,f.z,f.s[0][0]+3,f.s[0][1]+3,f.a).map(q=>[q[0]/100,q[1]/100]);let base=1e9;near=near.filter(b=>{let hit=inPoly(zone,b.cx,b.cz);if(!hit)for(const p of b.parts){for(const q of p.r[0])if(inPoly(zone,q[0]/100,q[1]/100)){hit=true;break;}if(hit)break;if(p.r[0].length>2&&inPoly(p.r[0].map(q=>[q[0]/100,q[1]/100]),f.x,f.z)){hit=true;break;}}if(hit&&b.h>150)hit=false;if(hit){base=Math.min(base,b.base);rm++;}return !hit;});
  if(base>1e8)base=20;near.push({usage:f.u,st:0,name:f.n,base,h:f.s.at(-1)[2],A:f.s[0][0]*f.s[0][1],cx:f.x,cz:f.z,k:f.k,parts:f.s.map(s=>({r:[rect(f.x,f.z,s[0],s[1],f.a,s[3])],t:Math.round((base+s[2])*100)})),boxes:[]});}
 console.log('future',F.length,'removed',rm,'total',near.length,'parts',near.reduce((s,b)=>s+b.parts.length,0),'boxes',near.reduce((s,b)=>s+b.boxes.length,0));
+fs.writeFileSync(W+'ids.json',JSON.stringify(near.map(b=>b.id||'')));
 const flat=r=>r.flat();const city={b:near.map(b=>({b:Math.round(b.base*100),u:b.usage,s:b.st>200?0:b.st,n:b.name||undefined,k:b.k,p:b.parts.map(p=>({t:p.t,r:p.r.map(flat),l:p.l?Math.round(p.l*100):undefined})),x:b.boxes.length?b.boxes.map(p=>({t:p.t,r:flat(p.r[0])})):undefined})),far:JSON.parse(fs.readFileSync(W+'far.json')).flat()};
 const net=JSON.parse(fs.readFileSync(W+'net.json'));
 const br=JSON.parse(fs.readFileSync(W+'bridges.json')).filter(b=>Math.abs((b.bb[0]+b.bb[3])/2)<700&&Math.abs((b.bb[2]+b.bb[5])/2)<700);

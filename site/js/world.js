@@ -3,11 +3,11 @@ import {HR,loadBin,loadJSON,area2,inPoly,h1,clamp} from './util.js';
 const N=513,SP=4.5,H=N*SP/2,CN=1280;
 export const W={parts:[],bldgs:[],grid:new Map(),hgrid:new Map(),far:null,net:null,N,SP,H};
 export async function loadWorld(prog){
- const [city,net,bridges,dem,cpu,sv,si,side,marks]=await Promise.all([loadJSON('city.json'),loadJSON('net.json'),loadJSON('bridges.json'),loadBin('dem.bin'),loadBin('cpu.bin'),loadBin('slab_v.bin'),loadBin('slab_i.bin'),loadBin('side.bin'),loadBin('marks.bin')]);
+ const [shops,city,net,bridges,dem,cpu,sv,si,side,marks]=await Promise.all([loadJSON('shops.json'),loadJSON('city.json'),loadJSON('net.json'),loadJSON('bridges.json'),loadBin('dem.bin'),loadBin('cpu.bin'),loadBin('slab_v.bin'),loadBin('slab_i.bin'),loadBin('side.bin'),loadBin('marks.bin')]);
  const d16=new Uint16Array(dem);W.dem=new Float32Array(d16.length);for(let i=0;i<d16.length;i++)W.dem[i]=d16[i]/200;
  W.cpu=new Uint8Array(cpu);W.net=net;W.bridges=bridges;W.far=city.far;W.raw={sv:new Int16Array(sv),si:new Uint32Array(si),side:new Int16Array(side),marks:new Int16Array(marks)};
- let pid=0;
- for(let bi=0;bi<city.b.length;bi++){const b=city.b[bi];const B={id:bi,name:b.n||'',usage:b.u,st:b.s,base:b.b/100,parts:[],boxes:(b.x||[]).map(x=>({t:x.t/100,r:unflat(x.r)})),k:b.k,seed:h1(bi,3.3)};
+ W.shops=shops;let pid=0;
+ for(let bi=0;bi<city.b.length;bi++){const b=city.b[bi];const B={id:bi,name:b.n||'',usage:b.u,st:b.s,base:b.b/100,parts:[],boxes:(b.x||[]).map(x=>({t:x.t/100,r:unflat(x.r)})),k:b.k,seed:h1(bi,3.3)};const q=shops.b[bi];B.look=q.w?q:null;B.bn=q.n??-1;B.ten=[];if(q.t)for(let i=0;i<q.t.length;i+=5)B.ten.push({n:q.t[i],c:q.t[i+1],f:q.t[i+2],x:q.t[i+3]/10,z:q.t[i+4]/10,b:B});
   for(const p of b.p){const rings=p.r.map(unflat);const top=p.t/100;const lift=p.l?p.l/100:0;let x0=1e9,x1=-1e9,z0=1e9,z1=-1e9;for(const q of rings[0]){x0=Math.min(x0,q[0]);x1=Math.max(x1,q[0]);z0=Math.min(z0,q[1]);z1=Math.max(z1,q[1]);}
    const A=Math.abs(area2(rings[0]));if(A<2)continue;
    const P={id:pid++,b:B,rings,top,base:B.base+lift,lift,x0,x1,z0,z1,A,cx:(x0+x1)/2,cz:(z0+z1)/2,h:top-B.base-lift,st:null,gone:false};B.parts.push(P);W.parts.push(P);

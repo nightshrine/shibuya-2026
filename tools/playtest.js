@@ -27,3 +27,5 @@ window.hunt=async(sec)=>{const err=[];const log=[];let t=0;for(;t<sec*60&&g.crow
 g.key.lmb=false;return JSON.stringify({err,秒:+(t/60).toFixed(0),残り:g.crowd.left,log,down:g.DS.des.down});};
 
 window.tally=()=>{const o={};let alive=0;for(const p of g.crowd.list){const k=(p.out?'消えた':'')+p.st+(p.dn?'倒':'');o[k]=(o[k]||0)+1;if(!p.dn&&!p.out)alive++;}return JSON.stringify([o,'立っている',alive,'控え',g.crowd.res,'残り表示',g.crowd.left,alive+g.crowd.res===g.crowd.left?'一致':'ずれ']);};
+
+window.V=(x,y,z,yaw,pitch,n=50)=>{g.pl.pos.set(x,g.heightAt(x,z)+y,z);g.pl.vel.set(0,0,0);g.cam.yaw=yaw;g.cam.pitch=pitch;g.step(n);};

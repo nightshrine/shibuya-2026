@@ -45,12 +45,12 @@ python3 serve.py 8793
 
 ## 出典とライセンス
 
-- 建物・橋・地形: [Project PLATEAU](https://www.mlit.go.jp/plateau/) 渋谷区（国土交通省）を加工して作成。[CC BY 4.0](https://creativecommons.org/licenses/by/4.0/deed.ja)
-- 道路・線路・信号・樹木: © [OpenStreetMap contributors](https://www.openstreetmap.org/copyright)。`site/data/net.json.gz` などの加工データは [ODbL 1.0](https://opendatacommons.org/licenses/odbl/1-0/) に従う
+- 建物の形と外壁の色・橋・地形: [Project PLATEAU](https://www.mlit.go.jp/plateau/) 渋谷区（国土交通省）を加工して作成。[CC BY 4.0](https://creativecommons.org/licenses/by/4.0/deed.ja)
+- 道路・線路・信号・樹木、店・会社・建物の名前: © [OpenStreetMap contributors](https://www.openstreetmap.org/copyright)。`site/data/net.json.gz`・`shops.json.gz` などの加工データは [ODbL 1.0](https://opendatacommons.org/licenses/odbl/1-0/) に従う
 - 人物の体と服: MakeHuman（CC0）
 - 人物の動き: CMU Graphics Lab Motion Capture Database（mocap.cs.cmu.edu、NSF EIA-0196217 の助成で作成）
 - 質感と空: [Poly Haven](https://polyhaven.com)（CC0）
 - 書体: Google Fonts（SIL Open Font License、`site/font/OFL.txt`）
 - 描画: [three.js](https://threejs.org)（MIT）
 
-看板・店名・広告と、高い建物の一部は 2040 年を想像した創作で、実在の企業・店・人物とは関係ありません。
+店・会社・建物の名前は OpenStreetMap のもので、普通の書体の文字だけで表しています（ロゴは使いません）。看板のデザイン、店の中、広告、建設中・計画中の高い建物は想像です。個人が作った非公式の作品で、実在の店・会社・施設とは関係がなく、許可や協力を受けたものではありません。

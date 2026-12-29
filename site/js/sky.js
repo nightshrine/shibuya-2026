@@ -1,7 +1,7 @@
 // 空・太陽・時間帯・街明かりの地図・天空の見え方の地図
 import * as THREE from 'three';import {W} from './world.js';import {G,NOISE} from './shade.js';import {tex,clamp} from './util.js';import {smallShadows} from './kit.js';
 export const PRE={
- dusk:{name:'夕暮れ',img:'sunset',sunU:.6045,az:Math.PI*.97,el:3.4,sun:[1,.46,.2],sunI:3.4,sky:1.05,night:.85,wet:1,exp:2.0,fogA:[.125,.125,.19],fogB:[1.05,.42,.17],fog:[.00042,.011,.00005],glow:[.03,.016,.018],lit:1,ray:.5,tS:[.96,.98,1.06],tH:[1.04,1,.96],sat:1.28,bloom:.07},
+ dusk:{name:'夕暮れ',img:'sunset',sunU:.6045,az:Math.PI*.97,el:3.4,sun:[1,.46,.2],sunI:3.4,sky:1.3,night:.85,wet:1,exp:1.95,fogA:[.125,.125,.19],fogB:[1.05,.42,.17],fog:[.00042,.011,.00005],glow:[.03,.016,.018],lit:1,ray:.5,tS:[.96,.98,1.06],tH:[1.04,1,.96],sat:1.28,bloom:.07},
  day:{name:'昼',img:'day',sunU:.595,az:Math.PI*.36,el:47.9,sun:[1,.93,.82],sunI:9.5,sky:3.0,night:.1,wet:0,exp:.98,fogA:[.5,.6,.74],fogB:[.95,.88,.76],fog:[.00034,.006,.00005],glow:[0,0,0],lit:.72,ray:0,tS:[.98,1,1.03],tH:[1.02,1.01,.98],sat:1.1,bloom:.05},
  night:{name:'夜',img:'night',sunU:.5579,az:Math.PI*1.3,el:52,sun:[.55,.68,1],sunI:.22,sky:.085,night:1.15,wet:1,exp:1.25,fogA:[.022,.025,.04],fogB:[.05,.05,.07],fog:[.0007,.012,.00006],glow:[.06,.04,.055],lit:1,ray:0,tS:[.95,.98,1.08],tH:[1.03,1,.98],sat:1.16,bloom:.12},
  rain:{name:'夜の雨',img:'night',sunU:.5579,az:Math.PI*1.3,el:52,sun:[.5,.6,1],sunI:.05,sky:.05,night:1.2,wet:1.0,exp:1.3,fogA:[.03,.034,.05],fogB:[.05,.05,.07],fog:[.0021,.007,.0004],glow:[.09,.06,.085],lit:1,ray:0,tS:[.92,.99,1.1],tH:[1.02,1,1],sat:1.12,bloom:.15,rain:1},
