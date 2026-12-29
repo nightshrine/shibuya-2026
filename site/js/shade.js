@@ -23,6 +23,12 @@ C.lights_fragment_begin=lb.slice(0,s0)+`
   #if defined( USE_SHADOWMAP ) && NUM_DIR_LIGHT_SHADOWS > 2
    if(dot(cgN,uSunDir)>-.05||true) cgS=csmShadow(vWP,cgN);
   #endif
+  #ifdef IN_SUN
+   cgS*=IN_SUN;
+  #endif
+  #ifdef INP
+   if(cgL.a>.5) cgS=0.;
+  #endif
   directLight.color*=mix(1.,cgS,uShadow);
   RE_Direct( directLight, geometryPosition, geometryNormal, geometryViewDir, geometryClearcoatNormal, material, reflectedLight );
  }
@@ -51,6 +57,9 @@ C.lights_fragment_maps+=`
  irradiance*=sv;
  vec3 cl=cityLight(vWP,cgN);
  irradiance+=cl;irradiance+=dynLight(vWP,cgN);
+ #ifdef XIRR
+  irradiance+=XIRR(vWP,cgN);
+ #endif
  vec3 cgR=reflect(cgV,cgN);
  float sm=clamp(1.-material.roughness*1.3,0.,1.);
  radiance*=mix(sv,1.,sm*.6);

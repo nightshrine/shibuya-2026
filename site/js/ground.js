@@ -7,11 +7,12 @@ export async function buildGround(scene){
  const [cl,ga,gb]=await Promise.all([tex('data/class.png',{rep:false,mip:true,aniso:4}),texArray(gn.map(n=>`tex/${n}_d.webp`),1024,true),texArray(gn.map(n=>`tex/${n}_n.webp`),1024,false)]);
  const c=document.createElement('canvas');c.width=c.height=SCN;ground.sg=c.getContext('2d');ground.sg.fillStyle='#000';ground.sg.fillRect(0,0,SCN,SCN);ground.scar=new THREE.CanvasTexture(c);ground.scar.flipY=false;ground.scar.colorSpace=THREE.NoColorSpace;ground.scar.generateMipmaps=false;ground.scar.minFilter=THREE.LinearFilter;
  const U={uCl:{value:cl},uGA:{value:ga},uGN:{value:gb},uScar:{value:ground.scar}};
- const F=`uniform vec4 uPa[8],uPb[8];uniform int uPn;uniform sampler2D uCl,uScar;uniform sampler2DArray uGA,uGN;varying float vK;
+ const F=`uniform vec4 uPa[8],uPb[8];uniform int uPn;uniform sampler2D uHole;uniform sampler2D uCl,uScar;uniform sampler2DArray uGA,uGN;varying float vK;
 vec3 cls3(vec2 p){return (texture2D(uCl,p/1280.+.5).rgb*255.-128.)/28.;}
 float puddle(vec2 p){float a=fbm(p*.085+3.)*.72+fbm(p*.45)*.28;return smoothstep(.545,.6,a);}`;
  const BODY=`
 for(int i=0;i<uPn;i++){vec2 e=vWP.xz-uPa[i].xz;float d=-dot(e,uPb[i].xy),u=dot(e,vec2(uPb[i].y,-uPb[i].x));if(d>.0&&d<uPb[i].z&&u>0.&&u<uPa[i].w&&vWP.y<uPa[i].y)discard;}
+{vec2 hq=(vWP.xz-vec2(-186.,-206.))/vec2(420.,336.);if(hq.x>0.&&hq.x<1.&&hq.y>0.&&hq.y<1.&&textureLod(uHole,hq,0.).r>.5)discard;}
 vec2 p=vWP.xz;vec2 ap=abs(p);vec3 cs=max(ap.x,ap.y)<638.?cls3(p):vec3(4.);float aa=max(length(fwidth(p)),.01);
 vec3 alb;float rgh;vec3 nT;float sR=cs.r,sW=cs.g,sP=cs.b;
 vec4 sc=max(ap.x,ap.y)<640.?texture2D(uScar,p/1280.+.5):vec4(0.);
@@ -78,5 +79,5 @@ float cgAO=1.;
   const mt=std({roughness:.6,polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-4,side:THREE.DoubleSide,transparent:false},{key:'marks',defines:{SSR:1},uniforms:{uScar:U.uScar},vPars:'attribute float aC;varying float vC;',vert:'vC=aC;',fPars:'varying float vC;uniform sampler2D uScar;float puddle(vec2 p){float a=fbm(p*.085+3.)*.72+fbm(p*.45)*.28;return smoothstep(.545,.6,a);}',map:`vec2 p=vWP.xz;float wn=vn(p*9.)*.5+vn(p*31.)*.3+vn(p*1.3)*.35;if(wn>.86)discard;float sc=texture2D(uScar,p/1280.+.5).r;if(sc>.35+.2*wn)discard;diffuseColor.rgb=mix(vec3(.68,.68,.66),vec3(.7,.42,.04),vC)*(.62+.42*(1.-wn))*mix(1.,.72,uWet)*(1.-sc*2.*.9);float pud=puddle(p)*uWet;`,rough:'roughnessFactor=mix(mix(.6,.24,uWet),.04,pud);',normal:'normal=normalize((viewMatrix*vec4(0.,1.,0.,0.)).xyz);'});
   const me=new THREE.Mesh(g,mt);me.receiveShadow=true;me.renderOrder=1;scene.add(me);}
 }
-export function scar(x,z,r,k=1){const g=ground.sg,s=SCN/1280,X=(x+640)*s,Y=(z+640)*s,R=r*s*1.5;const gr=g.createRadialGradient(X,Y,0,X,Y,R);gr.addColorStop(0,`rgba(255,255,255,${.95*k})`);gr.addColorStop(.35,`rgba(255,255,255,${.6*k})`);gr.addColorStop(.7,`rgba(255,255,255,${.16*k})`);gr.addColorStop(1,'rgba(255,255,255,0)');g.fillStyle=gr;g.fillRect(X-R,Y-R,2*R,2*R);ground.sd=true;}
+export function scar(x,z,r,k=1){if(W.low)return;const g=ground.sg,s=SCN/1280,X=(x+640)*s,Y=(z+640)*s,R=r*s*1.5;const gr=g.createRadialGradient(X,Y,0,X,Y,R);gr.addColorStop(0,`rgba(255,255,255,${.95*k})`);gr.addColorStop(.35,`rgba(255,255,255,${.6*k})`);gr.addColorStop(.7,`rgba(255,255,255,${.16*k})`);gr.addColorStop(1,'rgba(255,255,255,0)');g.fillStyle=gr;g.fillRect(X-R,Y-R,2*R,2*R);ground.sd=true;}
 export function clearScars(){ground.sg.fillStyle='#000';ground.sg.fillRect(0,0,SCN,SCN);ground.scar.needsUpdate=true;}
